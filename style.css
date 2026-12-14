@@ -1,0 +1,1653 @@
+
+/* ==================================================
+   NESTA FINANCE CRM
+   Version 2.0
+================================================== */
+
+/* ==================================================
+   01. DESIGN SYSTEM
+================================================== */
+
+:root {
+    --primary: #16365c;
+    --primary-light: #245b98;
+    --primary-hover: #1b487d;
+
+    --background: #f1f5f9;
+    --surface: #ffffff;
+
+    --text: #1e293b;
+    --text-secondary: #64748b;
+
+    --border: #e2e8f0;
+
+    --success: #15803d;
+    --danger: #dc2626;
+    --warning: #d97706;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+
+    background: var(--background);
+    color: var(--text);
+
+    font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", system-ui, sans-serif;
+
+    font-size: 14px;
+    line-height: 1.6;
+
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ==================================================
+   02. HIDDEN ELEMENTS
+================================================== */
+
+[hidden] {
+    display: none !important;
+}
+
+dialog:not([open]) {
+    display: none !important;
+}
+
+/* ==================================================
+   03. HEADER
+================================================== */
+
+header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    min-height: 72px;
+    padding: 16px 32px;
+
+    background: linear-gradient(
+        135deg,
+        #102b4e,
+        #245b98
+    );
+
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -0.5px;
+
+    box-shadow: 0 4px 20px rgba(22, 54, 92, 0.15);
+}
+
+header span {
+    float: none;
+    margin-left: auto;
+
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: normal;
+
+    overflow-wrap: anywhere;
+}
+
+#email {
+    color: #dbeafe;
+}
+
+header button {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+
+    font-size: 13px;
+    padding: 9px 16px;
+}
+
+header button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+/* ==================================================
+   04. MAIN CONTAINER
+================================================== */
+
+main {
+    width: calc(100% - 48px);
+    max-width: 1440px;
+
+    margin: 28px auto;
+    padding: 28px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    box-shadow: var(--shadow-sm);
+}
+
+h1,
+h2,
+h3 {
+    margin-top: 0;
+    color: #0f172a;
+    letter-spacing: -0.5px;
+}
+
+h1 {
+    font-size: 26px;
+}
+
+h2 {
+    font-size: 21px;
+}
+
+h3 {
+    font-size: 17px;
+}
+
+/* ==================================================
+   05. BUTTONS
+================================================== */
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-height: 42px;
+    padding: 10px 18px;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+
+    background: var(--primary-light);
+    color: #ffffff;
+
+    font-weight: 600;
+    font-size: 13px;
+
+    cursor: pointer;
+
+    transition:
+        background 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.18s ease;
+}
+
+button:hover:not(:disabled) {
+    background: var(--primary-hover);
+    box-shadow: 0 4px 12px rgba(36, 91, 152, 0.18);
+}
+
+button:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+button:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* Nút thêm khách hàng */
+
+#add {
+    background: #15803d;
+    padding: 11px 20px;
+}
+
+#add:hover:not(:disabled) {
+    background: #166534;
+}
+
+/* Nút đồng bộ */
+
+#refresh {
+    background: #ffffff;
+    color: var(--primary-light);
+    border-color: #bfdbfe;
+}
+
+#refresh:hover:not(:disabled) {
+    background: #eff6ff;
+}
+
+/* Nút lưu */
+
+#save {
+    background: #15803d;
+    min-width: 160px;
+}
+
+#save:hover:not(:disabled) {
+    background: #166534;
+}
+
+/* Nút hủy */
+
+#cancel {
+    background: #ffffff;
+    color: #475569;
+    border-color: var(--border);
+}
+
+#cancel:hover:not(:disabled) {
+    background: #f1f5f9;
+}
+
+/* ==================================================
+   06. INPUT / SELECT / TEXTAREA
+================================================== */
+
+input,
+select,
+textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+
+    padding: 11px 13px;
+
+    background: #ffffff;
+    color: var(--text);
+
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+
+    outline: none;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+    border-color: #94a3b8;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #3b82f6;
+
+    box-shadow:
+        0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #94a3b8;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+input[type="date"],
+input[type="month"] {
+    cursor: pointer;
+}
+
+input[type="number"] {
+    font-variant-numeric: tabular-nums;
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+select {
+    cursor: pointer;
+}
+
+/* ==================================================
+   07. LOGIN
+================================================== */
+
+#login {
+    background: #ffffff;
+    color: #334155;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+
+    min-height: 46px;
+    padding: 12px 22px;
+
+    font-weight: 600;
+
+    box-shadow: var(--shadow-sm);
+}
+
+#login:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+#logout {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+/* ==================================================
+   08. MESSAGE
+================================================== */
+
+#msg {
+    width: calc(100% - 48px);
+    max-width: 1440px;
+
+    margin: 16px auto;
+    padding: 12px 16px;
+
+    background: #eff6ff;
+    color: #1e40af;
+
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+#msg:empty {
+    display: none;
+}
+
+/* ==================================================
+   09. DASHBOARD STATISTICS
+================================================== */
+
+#stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    gap: 16px;
+    margin: 24px 0 30px;
+}
+
+#stats article {
+    position: relative;
+    overflow: hidden;
+
+    min-width: 0;
+    min-height: 124px;
+
+    padding: 22px;
+
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+    font-weight: 600;
+
+    box-shadow: var(--shadow-sm);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+#stats article:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+
+#stats article::before {
+    content: "";
+
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+
+    width: 4px;
+    background: #3b82f6;
+}
+
+#stats article strong {
+    display: block;
+
+    margin-top: 12px;
+
+    color: #0f172a;
+
+    font-size: clamp(20px, 2vw, 28px);
+    font-weight: 750;
+
+    letter-spacing: -0.8px;
+    line-height: 1.3;
+
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+/* Khách hàng mới */
+
+#stats article:nth-child(1) {
+    background: #eff6ff;
+    border-color: #dbeafe;
+}
+
+#stats article:nth-child(1)::before {
+    background: #2563eb;
+}
+
+/* Đã giải ngân */
+
+#stats article:nth-child(2) {
+    background: #f0fdf4;
+    border-color: #dcfce7;
+}
+
+#stats article:nth-child(2)::before {
+    background: #16a34a;
+}
+
+/* Tổng doanh số */
+
+#stats article:nth-child(3) {
+    background: #eef2ff;
+    border-color: #e0e7ff;
+}
+
+#stats article:nth-child(3)::before {
+    background: #4f46e5;
+}
+
+/* MC / 2W */
+
+#stats article:nth-child(4) {
+    background: #ecfeff;
+    border-color: #cffafe;
+}
+
+#stats article:nth-child(4)::before {
+    background: #0891b2;
+}
+
+/* DL */
+
+#stats article:nth-child(5) {
+    background: #f5f3ff;
+    border-color: #ede9fe;
+}
+
+#stats article:nth-child(5)::before {
+    background: #7c3aed;
+}
+
+/* Lịch chăm sóc */
+
+#stats article:nth-child(6) {
+    background: #fffbeb;
+    border-color: #fef3c7;
+}
+
+#stats article:nth-child(6)::before {
+    background: #d97706;
+}
+
+/* ==================================================
+   10. SEARCH & FILTER
+================================================== */
+
+#search {
+    width: min(100%, 380px);
+
+    margin: 12px 0;
+    padding: 12px 14px 12px 40px;
+
+    background-color: #f8fafc;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2364748b' stroke-width='1.8' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");
+
+    background-repeat: no-repeat;
+    background-position: 13px center;
+}
+
+#search:focus {
+    background-color: #ffffff;
+}
+
+#month {
+    width: auto;
+    min-width: 165px;
+}
+
+/* ==================================================
+   11. CUSTOMER TABLE
+================================================== */
+
+.scroll {
+    width: 100%;
+    max-height: 65vh;
+
+    overflow: auto;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    -webkit-overflow-scrolling: touch;
+}
+
+table {
+    width: 100%;
+    min-width: 780px;
+
+    border-collapse: separate;
+    border-spacing: 0;
+
+    white-space: nowrap;
+
+    margin: 0;
+
+    font-size: 13px;
+}
+
+th,
+td {
+    padding: 15px 16px;
+
+    text-align: left;
+    vertical-align: middle;
+
+    border-bottom: 1px solid #edf2f7;
+}
+
+th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+
+    background: #f1f5f9;
+    color: #475569;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+tbody tr {
+    background: #ffffff;
+
+    transition: background 0.15s ease;
+}
+
+tbody tr:nth-child(even) {
+    background: #fafcff;
+}
+
+tbody tr:hover {
+    background: #eff6ff;
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+td strong {
+    color: #0f172a;
+    font-size: 14px;
+}
+
+td small {
+    color: #64748b;
+    font-size: 12px;
+}
+
+td button {
+    min-height: 34px;
+
+    padding: 7px 13px;
+
+    background: #eff6ff;
+    color: #1d4ed8;
+
+    border: 1px solid #dbeafe;
+
+    font-size: 12px;
+}
+
+td button:hover:not(:disabled) {
+    background: #dbeafe;
+    box-shadow: none;
+}
+
+/* ==================================================
+   12. STATUS BADGES
+================================================== */
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 5px 11px;
+
+    border-radius: 30px;
+
+    font-size: 11px;
+    font-weight: 650;
+
+    white-space: nowrap;
+}
+
+.status-badge::before {
+    content: "";
+
+    width: 6px;
+    height: 6px;
+
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status-success {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-warning {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.status-default {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+/* ==================================================
+   13. PAGINATION
+================================================== */
+
+#prev,
+#next {
+    min-height: 36px;
+
+    margin-top: 16px;
+    padding: 8px 14px;
+
+    background: #ffffff;
+    color: #334155;
+
+    border: 1px solid var(--border);
+}
+
+#prev:hover:not(:disabled),
+#next:hover:not(:disabled) {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+#page {
+    display: inline-block;
+
+    margin: 0 12px;
+
+    color: #64748b;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ==================================================
+   14. CUSTOMER DIALOG
+================================================== */
+
+dialog {
+    position: fixed;
+    inset: 0;
+
+    width: min(850px, calc(100vw - 40px));
+    max-width: none;
+    max-height: 88vh;
+
+    margin: auto;
+    padding: 28px;
+
+    background: #ffffff;
+    color: var(--text);
+
+    border: none;
+    border-radius: 20px;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    box-shadow: 0 24px 80px rgba(15, 23, 42, 0.25);
+}
+
+dialog[open] {
+    display: block;
+    animation: dialog-in 0.2s ease-out;
+}
+
+dialog::backdrop {
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+@keyframes dialog-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+dialog h2 {
+    margin: 0 0 24px;
+
+    padding-bottom: 16px;
+
+    border-bottom: 1px solid var(--border);
+
+    font-size: 23px;
+    font-weight: 750;
+}
+
+/* ==================================================
+   15. FORM GROUPS
+================================================== */
+
+#fields {
+    display: grid;
+    gap: 18px;
+}
+
+fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 18px;
+
+    min-width: 0;
+
+    margin: 0;
+    padding: 20px;
+
+    background: #f8fafc;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+legend {
+    padding: 0 10px;
+
+    color: var(--primary);
+
+    font-size: 15px;
+    font-weight: 700;
+}
+
+label {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+
+    min-width: 0;
+
+    color: #475569;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+label input,
+label select,
+label textarea {
+    font-weight: 400;
+}
+
+/* Các trường bắt buộc */
+
+label:has(input:required)::after {
+    content: "* Bắt buộc";
+
+    color: #dc2626;
+
+    font-size: 10px;
+    font-weight: 400;
+}
+
+/* ==================================================
+   16. IMPORTANT FORM FIELDS
+================================================== */
+
+#name,
+#phone {
+    background: #ffffff;
+}
+
+#loan {
+    background: #f0fdf4;
+    color: #15803d;
+
+    border-color: #bbf7d0;
+
+    font-size: 17px;
+    font-weight: 700;
+}
+
+#payment {
+    color: #1d4ed8;
+    font-weight: 650;
+}
+
+#status {
+    background: #eff6ff;
+    color: #1e40af;
+
+    font-weight: 600;
+}
+
+label:has(#note) {
+    grid-column: 1 / -1;
+}
+
+#note {
+    min-height: 110px;
+}
+
+#form > button {
+    margin-top: 20px;
+}
+
+#form > div:last-child:not(#fields),
+#form > footer,
+#form > menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+
+    gap: 12px;
+
+    margin-top: 20px;
+    padding: 16px 0 0;
+
+    border-top: 1px solid var(--border);
+}
+
+/* ==================================================
+   17. SCROLLBAR
+================================================== */
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* ==================================================
+   18. TABLET RESPONSIVE
+================================================== */
+
+@media (max-width: 1024px) {
+
+    header {
+        padding: 16px 22px;
+    }
+
+    main {
+        width: calc(100% - 32px);
+
+        margin: 20px auto;
+        padding: 20px;
+    }
+
+    #stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    #stats article {
+        padding: 18px;
+    }
+
+    #stats article strong {
+        font-size: 22px;
+    }
+}
+
+/* ==================================================
+   19. MOBILE RESPONSIVE
+================================================== */
+
+@media (max-width: 600px) {
+
+    body {
+        font-size: 14px;
+    }
+
+    header {
+        min-height: 60px;
+
+        padding: 14px 16px;
+        gap: 8px;
+
+        font-size: 17px;
+    }
+
+    header span {
+        max-width: 100%;
+
+        margin-left: 0;
+
+        font-size: 11px;
+    }
+
+    main {
+        width: calc(100% - 20px);
+
+        margin: 12px auto;
+        padding: 14px;
+
+        border-radius: 14px;
+    }
+
+    h1 {
+        font-size: 21px;
+    }
+
+    h2 {
+        font-size: 18px;
+    }
+
+    #msg {
+        width: calc(100% - 20px);
+        margin: 10px auto;
+    }
+
+    /* Dashboard */
+
+    #stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        gap: 10px;
+
+        margin: 18px 0 22px;
+    }
+
+    #stats article {
+        min-height: 100px;
+
+        padding: 15px 12px 15px 16px;
+
+        border-radius: 11px;
+
+        font-size: 11px;
+    }
+
+    #stats article strong {
+        margin-top: 10px;
+
+        font-size: clamp(17px, 4.5vw, 22px);
+        letter-spacing: -0.5px;
+    }
+
+    /* Bộ lọc */
+
+    #search {
+        width: 100%;
+        margin: 12px 0;
+    }
+
+    #month {
+        width: 100%;
+        margin-bottom: 8px;
+    }
+
+    #add,
+    #refresh {
+        min-height: 42px;
+        margin: 4px 0;
+    }
+
+    /* Bảng khách hàng */
+
+    .scroll {
+        max-height: 65vh;
+        border-radius: 10px;
+    }
+
+    table {
+        min-width: 680px;
+        font-size: 12px;
+    }
+
+    th,
+    td {
+        padding: 12px;
+    }
+
+    th {
+        font-size: 11px;
+    }
+
+    td strong {
+        font-size: 13px;
+    }
+
+    .status-badge {
+        font-size: 10px;
+        padding: 5px 8px;
+    }
+
+    /* Form nhập khách hàng */
+
+    dialog {
+        width: calc(100vw - 16px);
+
+        max-height: 94vh;
+        max-height: 94dvh;
+
+        padding: 18px 14px;
+
+        border-radius: 16px;
+    }
+
+    dialog h2 {
+        font-size: 19px;
+        margin-bottom: 18px;
+    }
+
+    #fields {
+        gap: 14px;
+    }
+
+    fieldset {
+        grid-template-columns: minmax(0, 1fr);
+
+        padding: 15px;
+        gap: 14px;
+    }
+
+    legend {
+        font-size: 14px;
+    }
+
+    input,
+    select,
+    textarea {
+        min-height: 46px;
+
+        font-size: 16px;
+    }
+
+    #save,
+    #cancel {
+        flex: 1;
+        min-width: 0;
+        min-height: 46px;
+    }
+
+    #page {
+        font-size: 12px;
+        margin: 0 6px;
+    }
+}
+
+/* ==================================================
+   20. SMALL MOBILE
+================================================== */
+
+@media (max-width: 360px) {
+
+    #stats article {
+        padding: 12px;
+    }
+
+    #stats article strong {
+        font-size: 16px;
+    }
+
+    header {
+        font-size: 15px;
+    }
+
+    main {
+        padding: 10px;
+    }
+}
+
+/* ==================================================
+   21. ACCESSIBILITY
+================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+
+/* ==================================================
+   22. BRAND & ACCOUNT
+================================================== */
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-logo {
+    display: grid;
+    place-items: center;
+
+    width: 42px;
+    height: 42px;
+
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.brand-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.4;
+}
+
+.brand-info strong {
+    font-size: 17px;
+    letter-spacing: 0.5px;
+}
+
+.brand-info small {
+    font-size: 10px;
+    font-weight: 400;
+    color: #bfdbfe;
+}
+
+.account {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+
+    margin-left: auto;
+}
+
+.account span {
+    margin: 0;
+}
+
+.account:has(#logout[hidden]) {
+    display: none;
+}
+
+/* ==================================================
+   23. LOGIN SCREEN
+================================================== */
+
+.app-container:has(#work[hidden]) {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.login-screen {
+    display: grid;
+    place-items: center;
+
+    min-height: 65vh;
+    padding: 30px 0;
+}
+
+/* Tự động ẩn màn hình login khi đã đăng nhập */
+
+.login-screen:has(#login[hidden]) {
+    display: none;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 440px;
+
+    padding: 40px;
+
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+
+    text-align: center;
+
+    box-shadow: 0 15px 50px rgba(15, 23, 42, 0.08);
+}
+
+.login-logo {
+    display: grid;
+    place-items: center;
+
+    width: 72px;
+    height: 72px;
+
+    margin: 0 auto 22px;
+
+    background: linear-gradient(
+        135deg,
+        #16365c,
+        #3b82f6
+    );
+
+    color: #ffffff;
+
+    border-radius: 20px;
+
+    font-size: 40px;
+    font-weight: 800;
+
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
+}
+
+.login-subtitle {
+    margin-bottom: 10px;
+
+    color: #245b98;
+
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 2px;
+}
+
+.login-card h1 {
+    margin-bottom: 10px;
+    font-size: 27px;
+}
+
+.login-description {
+    margin: 0 0 28px;
+
+    color: var(--text-secondary);
+
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.login-card #login {
+    width: 100%;
+    min-height: 52px;
+
+    gap: 12px;
+
+    font-size: 14px;
+}
+
+.login-security {
+    margin-top: 26px;
+    padding: 16px;
+
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+
+    text-align: left;
+}
+
+.login-security strong {
+    color: #334155;
+    font-size: 12px;
+}
+
+.login-security p {
+    margin: 5px 0 0;
+
+    color: #64748b;
+
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* ==================================================
+   24. SECTION HEADINGS
+================================================== */
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 20px;
+}
+
+.eyebrow {
+    margin-bottom: 5px;
+
+    color: #64748b;
+
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.5px;
+}
+
+.section-heading h1,
+.section-heading h2 {
+    margin: 0;
+}
+
+.section-heading p,
+.dialog-header p {
+    margin: 5px 0 0;
+
+    color: var(--text-secondary);
+
+    font-size: 13px;
+}
+
+.month-filter {
+    min-width: 180px;
+}
+
+.month-filter #month {
+    width: 100%;
+    margin: 0;
+}
+
+.section-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.customer-section {
+    margin-top: 32px;
+    padding-top: 28px;
+
+    border-top: 1px solid var(--border);
+}
+
+/* ==================================================
+   25. TABLE TOOLBAR
+================================================== */
+
+.table-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.table-toolbar #search {
+    margin: 0;
+}
+
+/* ==================================================
+   26. PAGINATION
+================================================== */
+
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pagination #prev,
+.pagination #next,
+.pagination #page {
+    margin: 0;
+}
+
+/* ==================================================
+   27. DIALOG HEADER & FOOTER
+================================================== */
+
+.dialog-header {
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.dialog-header h2 {
+    margin: 0;
+    padding: 0;
+
+    border: none;
+}
+
+#form > .dialog-actions {
+    position: sticky;
+    bottom: -28px;
+    z-index: 5;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+
+    gap: 12px;
+
+    margin: 24px -28px -28px;
+    padding: 16px 28px;
+
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+
+    box-shadow: 0 -5px 20px rgba(15, 23, 42, 0.04);
+}
+
+/* ==================================================
+   28. FOOTER
+================================================== */
+
+.app-footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    max-width: 1440px;
+
+    margin: 20px auto;
+    padding: 16px 24px;
+
+    color: #94a3b8;
+
+    font-size: 11px;
+}
+
+/* ==================================================
+   29. MOBILE
+================================================== */
+
+@media (max-width: 600px) {
+
+    .brand-logo {
+        width: 36px;
+        height: 36px;
+
+        font-size: 21px;
+    }
+
+    .brand-info strong {
+        font-size: 14px;
+    }
+
+    .brand-info small {
+        font-size: 9px;
+    }
+
+    .account {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0;
+    }
+
+    .account #email {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .login-screen {
+        min-height: 65vh;
+        padding: 16px 0;
+    }
+
+    .login-card {
+        padding: 28px 20px;
+        border-radius: 18px;
+    }
+
+    .login-card h1 {
+        font-size: 23px;
+    }
+
+    .section-heading {
+        align-items: stretch;
+        flex-direction: column;
+
+        gap: 14px;
+    }
+
+    .section-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .section-actions button {
+        width: 100%;
+        margin: 0 !important;
+        padding: 10px 8px;
+
+        font-size: 12px;
+    }
+
+    .month-filter {
+        width: 100%;
+    }
+
+    .customer-section {
+        margin-top: 24px;
+        padding-top: 20px;
+    }
+
+    .table-toolbar #search {
+        width: 100%;
+    }
+
+    .pagination {
+        flex-wrap: wrap;
+    }
+
+    #form > .dialog-actions {
+        bottom: -18px;
+
+        margin: 20px -14px -18px;
+        padding: 12px 14px;
+    }
+
+    .app-footer {
+        flex-direction: column;
+        align-items: center;
+
+        text-align: center;
+    }
+}
+
+/* v2.1 - Monthly targets */
+.target-section { margin: 0 0 28px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: #f8fafc; }
+.target-section h2 { margin-bottom: 4px; }
+.target-section p { color: var(--text-secondary); margin: 0 0 16px; }
+.target-inputs, #targetProgress { display: grid; gap: 14px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#targetProgress { grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 16px; }
+.target-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 14px; min-width: 0; display: grid; gap: 8px; }
+.target-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.target-card small { color: var(--text-secondary); overflow-wrap: anywhere; }
+.target-card progress { width: 100%; height: 12px; accent-color: #2563eb; }
+.target-card progress.complete { accent-color: #15803d; }
+.money-input { font-variant-numeric: tabular-nums; }
+@media(max-width:600px) { #targetProgress { grid-template-columns: 1fr; } .target-section { padding: 14px; } .target-inputs { grid-template-columns: 1fr; } }

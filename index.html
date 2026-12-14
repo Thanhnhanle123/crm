@@ -1,0 +1,453 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#16365c">
+
+    <meta name="referrer"
+        content="strict-origin-when-cross-origin">
+
+    <meta name="description"
+        content="Finance CRM - Hệ thống quản lý khách hàng và kinh doanh tài chính">
+
+    <title>Finance CRM</title>
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="./style.css">
+
+    <!-- Google Identity Services -->
+    <script
+        src="https://accounts.google.com/gsi/client"
+        defer>
+    </script>
+
+    <!-- Application Configuration -->
+    <script src="./config.js" defer></script>
+
+    <!-- Application -->
+    <script src="./app.js" defer></script>
+</head>
+
+<body>
+
+    <!-- ========================================
+         HEADER
+    ========================================= -->
+
+    <header class="app-header">
+
+        <div class="brand">
+
+            <div class="brand-logo">N</div>
+
+            <div class="brand-info">
+                <strong>Finance CRM</strong>
+                <small>Customer Relationship Management</small>
+            </div>
+
+        </div>
+
+        <div class="account">
+
+            <span id="email"></span>
+
+            <button
+                id="logout"
+                type="button"
+                hidden>
+                Đăng xuất
+            </button>
+
+        </div>
+
+    </header>
+
+    <!-- ========================================
+         APPLICATION
+    ========================================= -->
+
+    <main class="app-container">
+
+        <!-- ====================================
+             LOGIN SCREEN
+        ===================================== -->
+
+        <section class="login-screen">
+
+            <div class="login-card">
+
+                <div class="login-logo">N</div>
+
+                <div class="login-subtitle">
+                    Finance CRM
+                </div>
+
+                <h1>Chào mừng trở lại</h1>
+
+                <p class="login-description">
+                    Hệ thống quản lý khách hàng,
+                    hợp đồng và hiệu suất kinh doanh.
+                </p>
+
+                <button
+                    id="login"
+                    type="button">
+
+                    <!-- Google Logo -->
+                    <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 48 48"
+                        aria-hidden="true">
+
+                        <path
+                            fill="#EA4335"
+                            d="M24 9.5c3.54 0 6.71 1.22
+                            9.2 3.6l6.85-6.85C35.9
+                            2.38 30.47 0 24 0 14.62 0
+                            6.51 5.38 2.56 13.22l7.98
+                            6.19C12.43 13.72 17.74
+                            9.5 24 9.5z"/>
+
+                        <path
+                            fill="#4285F4"
+                            d="M46.98 24.55c0-1.57-.15
+                            -3.09-.38-4.55H24v9.02h12.94
+                            c-.58 2.96-2.24 5.48-4.76
+                            7.18l7.73 6C44.42 38.03
+                            46.98 31.87 46.98 24.55z"/>
+
+                        <path
+                            fill="#FBBC05"
+                            d="M10.53 28.59A14.4 14.4
+                            0 0 1 9.75 24c0-1.59.27
+                            -3.13.78-4.59l-7.98-6.19
+                            A23.87 23.87 0 0 0 0 24
+                            c0 3.87.93 7.53 2.56 10.78
+                            l7.97-6.19z"/>
+
+                        <path
+                            fill="#34A853"
+                            d="M24 48c6.48 0 11.93
+                            -2.13 15.91-5.8l-7.73-6
+                            c-2.15 1.45-4.92 2.3-8.18
+                            2.3-6.26 0-11.57-4.22
+                            -13.47-9.91l-7.98 6.19
+                            C6.51 42.62 14.62 48 24 48z"/>
+
+                    </svg>
+
+                    <span>Đăng nhập bằng Google</span>
+
+                </button>
+
+                <div class="login-security">
+
+                    <strong>Truy cập được bảo vệ</strong>
+
+                    <p>
+                        Chỉ tài khoản Google được cấp quyền
+                        truy cập bảng tính mới có thể sử dụng
+                        dữ liệu của hệ thống.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ====================================
+             SYSTEM MESSAGE
+        ===================================== -->
+
+        <p
+            id="msg"
+            role="status"
+            aria-live="polite">
+        </p>
+
+        <!-- ====================================
+             AUTHENTICATED WORKSPACE
+        ===================================== -->
+
+        <section id="work" hidden>
+
+            <!-- DASHBOARD HEADER -->
+
+            <div class="section-heading">
+
+                <div>
+
+                    <div class="eyebrow">
+                        BUSINESS OVERVIEW
+                    </div>
+
+                    <h1>Tổng quan kinh doanh</h1>
+
+                    <p>
+                        Theo dõi doanh số và hiệu suất
+                        kinh doanh của bạn.
+                    </p>
+
+                </div>
+
+                <div class="month-filter">
+
+                    <label for="month">
+                        Tháng thống kê
+                    </label>
+
+                    <input
+                        id="month"
+                        type="month">
+
+                </div>
+
+            </div>
+
+            <!-- DASHBOARD STATISTICS -->
+
+            <div
+                id="stats"
+                aria-label="Thống kê kinh doanh">
+            </div>
+            <!-- CUSTOMER MANAGEMENT -->
+
+            <section class="customer-section">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <div class="eyebrow">
+                            CUSTOMER MANAGEMENT
+                        </div>
+
+                        <h2>Quản lý khách hàng</h2>
+
+                        <p>
+                            Theo dõi nhu cầu, hồ sơ,
+                            hợp đồng và lịch chăm sóc.
+                        </p>
+
+                    </div>
+
+                    <div class="section-actions">
+
+                        <button
+                            id="refresh"
+                            type="button">
+
+                            <svg
+                                width="17"
+                                height="17"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true">
+
+                                <path d="M20 11a8 8 0 1 0-2 6"/>
+                                <path d="M20 4v7h-7"/>
+
+                            </svg>
+
+                            Đồng bộ
+
+                        </button>
+
+                        <button
+                            id="add"
+                            type="button">
+
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                aria-hidden="true">
+
+                                <path d="M12 5v14M5 12h14"/>
+
+                            </svg>
+
+                            Thêm khách hàng
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- SEARCH TOOLBAR -->
+
+                <div class="table-toolbar">
+
+                    <input
+                        id="search"
+                        type="search"
+                        placeholder="Tìm tên, SĐT, CCCD, mã hợp đồng..."
+                        aria-label="Tìm kiếm khách hàng"
+                        autocomplete="off">
+
+                </div>
+
+                <!-- CUSTOMER TABLE -->
+
+                <div
+                    class="scroll"
+                    tabindex="0"
+                    aria-label="Danh sách khách hàng">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+                                <th scope="col">Khách hàng</th>
+                                <th scope="col">Sản phẩm</th>
+                                <th scope="col">Khoản vay</th>
+                                <th scope="col">Trạng thái</th>
+                                <th scope="col">Lịch hẹn</th>
+                                <th scope="col">Thao tác</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="rows"></tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- PAGINATION -->
+
+                <div class="pagination">
+
+                    <span
+                        id="page"
+                        aria-live="polite">
+                        1/1
+                    </span>
+
+                    <div class="pagination-actions">
+
+                        <button
+                            id="prev"
+                            type="button"
+                            aria-label="Trang trước"
+                            disabled>
+
+                            ← Trước
+
+                        </button>
+
+                        <button
+                            id="next"
+                            type="button"
+                            aria-label="Trang tiếp theo"
+                            disabled>
+
+                            Sau →
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+    <!-- ========================================
+         CUSTOMER FORM DIALOG
+    ========================================= -->
+
+    <dialog
+        id="dialog"
+        aria-labelledby="dialog-title">
+
+        <form id="form" autocomplete="off">
+
+            <div class="dialog-header">
+
+                <div class="eyebrow">
+                    CUSTOMER INFORMATION
+                </div>
+
+                <h2 id="dialog-title">
+                    Thông tin khách hàng
+                </h2>
+
+                <p>
+                    Nhập thông tin khách hàng và
+                    nhu cầu tài chính.
+                </p>
+
+            </div>
+
+            <!--
+                Các trường nhập liệu được tạo
+                tự động bởi app.js
+            -->
+
+            <div id="fields"></div>
+
+            <footer class="dialog-actions">
+
+                <button
+                    id="cancel"
+                    type="button">
+
+                    Đóng
+
+                </button>
+
+                <button
+                    id="save"
+                    type="submit">
+
+                    Lưu khách hàng
+
+                </button>
+
+            </footer>
+
+        </form>
+
+    </dialog>
+
+    <!-- ========================================
+         FOOTER
+    ========================================= -->
+
+    <footer class="app-footer">
+
+        <span>Finance CRM © 2026</span>
+
+        <span>Personal Sales Management · v2.1</span>
+
+    </footer>
+
+    <noscript>
+        Vui lòng bật JavaScript để sử dụng Finance CRM.
+    </noscript>
+
+</body>
+
+</html>
