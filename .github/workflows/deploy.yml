@@ -1,0 +1,73 @@
+
+name: Deploy NESTA Finance CRM
+
+on:
+  push:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Generate config.js
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_SPREADSHEET_ID: ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          GOOGLE_SHEET_NAME: ${{ secrets.GOOGLE_SHEET_NAME }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+
+          const config = {
+              clientId: process.env.GOOGLE_CLIENT_ID,
+              spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID,
+              sheetName: process.env.GOOGLE_SHEET_NAME
+          };
+
+          if (Object.values(config).some(v => !v)) {
+              throw new Error('Missing configuration');
+          }
+
+          fs.writeFileSync(
+              'config.js',
+              'window.CONFIG = Object.freeze(' +
+              JSON.stringify(config, null, 4) +
+              ');'
+          );
+          NODE
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare website
+        run: |
+          mkdir -p dist
+          cp index.html app.js style.css config.js dist/
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
