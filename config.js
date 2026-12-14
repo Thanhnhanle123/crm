@@ -1,5 +1,5 @@
 window.CONFIG = Object.freeze({
-    clientId: 'YOUR_GOOGLE_CLIENT_ID',
-    spreadsheetId: 'YOUR_SPREADSHEET_ID',
+    clientId: '809619833872-zu1g4n8u9rqpp9xznsux2s3hvi05spvt.zkkh.tlltovfhvixlmgvmg.xln',
+    spreadsheetId: '1bMm_JdxPWUTxiLuBGHllKdyy-97_jQKJj-2Y1HrbgPl',
     sheetName: 'CRM_Web'
 });
