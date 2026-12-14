@@ -1,23 +1,28 @@
-# Private configuration
+
+# Configuration
 config.js
 .env
 .env.*
 !.env.example
 
-# Customer data
-data.json
-customers.json
-backups/
-
-# Dependencies
-node_modules/
-
-# macOS
-.DS_Store
+# Local History
+.history/
+.history
 
 # IDE
 .vscode/
 .idea/
+
+# macOS
+.DS_Store
+
+# Dependencies
+node_modules/
+
+# Customer data
+data.json
+customers.json
+backups/
 
 # Logs
 *.log
