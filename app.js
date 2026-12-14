@@ -1,726 +1,655 @@
-
-'use strict';
+'use strict'
 
 // ==================================================
 // 01. CONFIGURATION
 // ==================================================
+function atbash (str) {
+  return str.replace(/[A-Za-z]/g, c => {
+    const code = c.charCodeAt(0)
 
-const $ = id => document.getElementById(id);
-const c = window.CONFIG;
+    if (code >= 65 && code <= 90) {
+      return String.fromCharCode(155 - code)
+    }
 
-const PAGE_SIZE = 15;
+    if (code >= 97 && code <= 122) {
+      return String.fromCharCode(219 - code)
+    }
+
+    return c
+  })
+}
+const $ = id => document.getElementById(id)
+const rawConfig = window.CONFIG || {}
+const c = Object.freeze({
+  clientId: atbash(rawConfig.clientId || ''),
+  spreadsheetId: atbash(rawConfig.spreadsheetId || ''),
+  sheetName: rawConfig.sheetName || ''
+})
+
+const PAGE_SIZE = 15
 
 const MONEY_FIELDS = [
-    'income',
-    'expense',
-    'debt',
-    'price',
-    'down',
-    'loan',
-    'payment'
-];
+  'income',
+  'expense',
+  'debt',
+  'price',
+  'down',
+  'loan',
+  'payment'
+]
 
-let token = '';
-let data = [];
-let editing = null;
-let page = 0;
-let busy = false;
-let authenticated = false;
-let loginPending = false;
-let googleTokenClient = null;
-let sessionVersion = 0;
+let token = ''
+let data = []
+let editing = null
+let page = 0
+let busy = false
+let authenticated = false
+let loginPending = false
+let googleTokenClient = null
+let sessionVersion = 0
 
 // ==================================================
 // 02. FORM CONFIGURATION
 // ==================================================
 
 const groups = [
-    [
-        'Khách hàng',
-        'name:Họ tên:text|cccd:CCCD:text|phone:SĐT:tel|source:Nguồn khách:text|pos:POS:text|created:Ngày tiếp cận:date'
-    ],
-    [
-        'Tài chính',
-        'job:Nghề nghiệp:text|income:Thu nhập:number|expense:Chi tiêu:number|debt:Góp hiện tại:number'
-    ],
-    [
-        'Khoản vay',
-        'product:Sản phẩm:MC/2W,DL,Khác|vehicle:Tên xe:text|price:Giá xe:number|down:Trả trước:number|loan:Khoản vay:number|term:Kỳ hạn:number|payment:Góp tháng:number'
-    ],
-    [
-        'Hồ sơ',
-        'status:Trạng thái:Tiềm năng,Đang tư vấn,Chờ hồ sơ,Chờ thẩm định,Bổ sung hồ sơ,Đã duyệt,Chờ ký HĐ,Giải ngân,Từ chối,Đã hủy|contract:Mã hợp đồng:text|disbursed:Ngày giải ngân:date|first:Kỳ đầu:date|follow:Lịch chăm sóc:date|note:Ghi chú:textarea'
-    ]
-];
+  [
+    'Khách hàng',
+    'name:Họ tên:text|cccd:CCCD:text|phone:SĐT:tel|source:Nguồn khách:text|pos:POS:text|created:Ngày tiếp cận:date'
+  ],
+  [
+    'Tài chính',
+    'job:Nghề nghiệp:text|income:Thu nhập:number|expense:Chi tiêu:number|debt:Góp hiện tại:number'
+  ],
+  [
+    'Khoản vay',
+    'product:Sản phẩm:MC/2W,DL,Khác|vehicle:Tên xe:text|price:Giá xe:number|down:Trả trước:number|loan:Khoản vay:number|term:Kỳ hạn:number|payment:Góp tháng:number'
+  ],
+  [
+    'Hồ sơ',
+    'status:Trạng thái:Tiềm năng,Đang tư vấn,Chờ hồ sơ,Chờ thẩm định,Bổ sung hồ sơ,Đã duyệt,Chờ ký HĐ,Giải ngân,Từ chối,Đã hủy|contract:Mã hợp đồng:text|disbursed:Ngày giải ngân:date|first:Kỳ đầu:date|follow:Lịch chăm sóc:date|note:Ghi chú:textarea'
+  ]
+]
 
 const fields = groups.flatMap(group =>
-    group[1].split('|').map(item => item.split(':'))
-);
+  group[1].split('|').map(item => item.split(':'))
+)
 
 // CCCD đặt cuối bảng để không làm lệch dữ liệu cũ.
 
 const keys = [
-    'id',
-    ...fields
-        .filter(item => item[0] !== 'cccd')
-        .map(item => item[0]),
-    'cccd'
-];
+  'id',
+  ...fields.filter(item => item[0] !== 'cccd').map(item => item[0]),
+  'cccd'
+]
 
 // ==================================================
 // 03. HELPER FUNCTIONS
 // ==================================================
 
-function today() {
-    return new Date().toLocaleDateString('sv-SE', {
-        timeZone: 'Asia/Ho_Chi_Minh'
-    });
+function today () {
+  return new Date().toLocaleDateString('sv-SE', {
+    timeZone: 'Asia/Ho_Chi_Minh'
+  })
 }
 
-function currentMonth() {
-    return today().slice(0, 7);
+function currentMonth () {
+  return today().slice(0, 7)
 }
 
-function selectedMonth() {
-    return $('month').value || currentMonth();
+function selectedMonth () {
+  return $('month').value || currentMonth()
 }
 
-function parseMoney(value) {
-    const number = typeof value === 'number'
-        ? value
-        : Number(
-            String(value ?? '')
-                .replace(/\./g, '')
-                .trim()
-        );
+function parseMoney (value) {
+  const number =
+    typeof value === 'number'
+      ? value
+      : Number(
+          String(value ?? '')
+            .replace(/\./g, '')
+            .trim()
+        )
 
-    return Number.isFinite(number)
-        ? Math.max(0, number)
-        : 0;
+  return Number.isFinite(number) ? Math.max(0, number) : 0
 }
 
-function formatMoney(value) {
-    const digits = String(value ?? '')
-        .replace(/\D/g, '')
-        .replace(/^0+(?=\d)/, '');
+function formatMoney (value) {
+  const digits = String(value ?? '')
+    .replace(/\D/g, '')
+    .replace(/^0+(?=\d)/, '')
 
-    return digits
-        ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-        : '';
+  return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''
 }
 
-function money(value) {
-    return parseMoney(value).toLocaleString('vi-VN') + ' đ';
+function money (value) {
+  return parseMoney(value).toLocaleString('vi-VN') + ' đ'
 }
 
-function bindMoneyInput(input) {
-    input.type = 'text';
-    input.inputMode = 'numeric';
-    input.placeholder = '0';
-    input.autocomplete = 'off';
-    input.maxLength = 19;
+function bindMoneyInput (input) {
+  input.type = 'text'
+  input.inputMode = 'numeric'
+  input.placeholder = '0'
+  input.autocomplete = 'off'
+  input.maxLength = 19
 
-    input.removeAttribute('min');
-    input.removeAttribute('step');
+  input.removeAttribute('min')
+  input.removeAttribute('step')
 
-    input.classList.add('money-input');
+  input.classList.add('money-input')
 
-    input.addEventListener('input', () => {
-        const position = input.selectionStart ?? input.value.length;
+  input.addEventListener('input', () => {
+    const position = input.selectionStart ?? input.value.length
 
-        const digitsBefore = input.value
-            .slice(0, position)
-            .replace(/\D/g, '')
-            .length;
+    const digitsBefore = input.value
+      .slice(0, position)
+      .replace(/\D/g, '').length
 
-        input.value = formatMoney(input.value);
+    input.value = formatMoney(input.value)
 
-        let cursor = 0;
-        let count = 0;
+    let cursor = 0
+    let count = 0
 
-        while (
-            cursor < input.value.length &&
-            count < digitsBefore
-        ) {
-            if (/\d/.test(input.value[cursor])) {
-                count++;
-            }
+    while (cursor < input.value.length && count < digitsBefore) {
+      if (/\d/.test(input.value[cursor])) {
+        count++
+      }
 
-            cursor++;
-        }
-
-        input.setSelectionRange(cursor, cursor);
-    });
-}
-
-function msg(message = '') {
-    $('msg').textContent = message;
-}
-
-function el(tag, text) {
-    const element = document.createElement(tag);
-
-    if (text !== undefined) {
-        element.textContent = text;
+      cursor++
     }
 
-    return element;
+    input.setSelectionRange(cursor, cursor)
+  })
 }
 
-function normalize(value) {
-    return String(value || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .trim();
+function msg (message = '') {
+  $('msg').textContent = message
 }
 
-function requireLogin() {
-    if (!token || !authenticated) {
-        throw new Error('Vui lòng đăng nhập Google trước.');
-    }
+function el (tag, text) {
+  const element = document.createElement(tag)
+
+  if (text !== undefined) {
+    element.textContent = text
+  }
+
+  return element
 }
 
-function setLoginPending(value) {
-    loginPending = value;
-    $('login').disabled = value;
+function normalize (value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim()
 }
 
-function assertSession(version) {
-    if (version !== sessionVersion || !token) {
-        throw new Error('Phiên đăng nhập đã thay đổi.');
-    }
+function requireLogin () {
+  if (!token || !authenticated) {
+    throw new Error('Vui lòng đăng nhập Google trước.')
+  }
 }
 
-function maskCCCD(value) {
-    const cccd = String(value || '');
+function setLoginPending (value) {
+  loginPending = value
+  $('login').disabled = value
+}
 
-    if (!cccd) {
-        return '';
-    }
+function assertSession (version) {
+  if (version !== sessionVersion || !token) {
+    throw new Error('Phiên đăng nhập đã thay đổi.')
+  }
+}
 
-    return cccd.length === 12
-        ? '********' + cccd.slice(-4)
-        : '********';
+function maskCCCD (value) {
+  const cccd = String(value || '')
+
+  if (!cccd) {
+    return ''
+  }
+
+  return cccd.length === 12 ? '********' + cccd.slice(-4) : '********'
 }
 
 // ==================================================
 // 04. GENERATE CUSTOMER FORM
 // ==================================================
 
-function buildForm() {
-    $('fields').replaceChildren();
+function buildForm () {
+  $('fields').replaceChildren()
 
-    for (const [title, raw] of groups) {
+  for (const [title, raw] of groups) {
+    const fieldset = el('fieldset')
 
-        const fieldset = el('fieldset');
+    fieldset.append(el('legend', title))
 
-        fieldset.append(el('legend', title));
+    for (const [key, labelText, type] of raw
+      .split('|')
+      .map(item => item.split(':'))) {
+      const label = el('label', labelText)
 
-        for (const [key, labelText, type] of raw
-            .split('|')
-            .map(item => item.split(':'))) {
+      const input = el(
+        type.includes(',')
+          ? 'select'
+          : type === 'textarea'
+          ? 'textarea'
+          : 'input'
+      )
 
-            const label = el('label', labelText);
+      input.id = key
 
-            const input = el(
-                type.includes(',')
-                    ? 'select'
-                    : type === 'textarea'
-                        ? 'textarea'
-                        : 'input'
-            );
+      if (type.includes(',')) {
+        for (const value of type.split(',')) {
+          input.append(el('option', value))
+        }
+      } else if (type !== 'textarea') {
+        input.type = type
 
-            input.id = key;
-
-            if (type.includes(',')) {
-
-                for (const value of type.split(',')) {
-                    input.append(el('option', value));
-                }
-
-            } else if (type !== 'textarea') {
-
-                input.type = type;
-
-                if (type === 'number') {
-                    input.min = 0;
-                    input.step = 1;
-                }
-
-                if (type === 'tel') {
-                    input.inputMode = 'tel';
-                    input.autocomplete = 'tel';
-                }
-
-            } else {
-
-                input.rows = 4;
-            }
-
-            // Định dạng tiền tự động.
-
-            if (MONEY_FIELDS.includes(key)) {
-                bindMoneyInput(input);
-            }
-
-            // CCCD giữ nguyên số 0 ở đầu.
-
-            if (key === 'cccd') {
-                input.type = 'text';
-                input.inputMode = 'numeric';
-                input.maxLength = 12;
-                input.pattern = '[0-9]{12}';
-                input.placeholder = 'Nhập 12 số CCCD';
-                input.autocomplete = 'off';
-
-                input.addEventListener('input', () => {
-                    input.value = input.value
-                        .replace(/\D/g, '')
-                        .slice(0, 12);
-                });
-            }
-
-            input.required = [
-                'name',
-                'phone',
-                'created'
-            ].includes(key);
-
-            label.append(input);
-            fieldset.append(label);
+        if (type === 'number') {
+          input.min = 0
+          input.step = 1
         }
 
-        $('fields').append(fieldset);
+        if (type === 'tel') {
+          input.inputMode = 'tel'
+          input.autocomplete = 'tel'
+        }
+      } else {
+        input.rows = 4
+      }
+
+      // Định dạng tiền tự động.
+
+      if (MONEY_FIELDS.includes(key)) {
+        bindMoneyInput(input)
+      }
+
+      // CCCD giữ nguyên số 0 ở đầu.
+
+      if (key === 'cccd') {
+        input.type = 'text'
+        input.inputMode = 'numeric'
+        input.maxLength = 12
+        input.pattern = '[0-9]{12}'
+        input.placeholder = 'Nhập 12 số CCCD'
+        input.autocomplete = 'off'
+
+        input.addEventListener('input', () => {
+          input.value = input.value.replace(/\D/g, '').slice(0, 12)
+        })
+      }
+
+      input.required = ['name', 'phone', 'created'].includes(key)
+
+      label.append(input)
+      fieldset.append(label)
     }
 
-    $('price').addEventListener('input', calculateLoan);
-    $('down').addEventListener('input', calculateLoan);
+    $('fields').append(fieldset)
+  }
 
-    $('product').addEventListener('change', () => {
-        if ($('product').value === 'MC/2W') {
-            calculateLoan();
-        }
-    });
+  $('price').addEventListener('input', calculateLoan)
+  $('down').addEventListener('input', calculateLoan)
+
+  $('product').addEventListener('change', () => {
+    if ($('product').value === 'MC/2W') {
+      calculateLoan()
+    }
+  })
 }
 
-function calculateLoan() {
-    if ($('product').value !== 'MC/2W') {
-        return;
-    }
+function calculateLoan () {
+  if ($('product').value !== 'MC/2W') {
+    return
+  }
 
-    const price = parseMoney($('price').value);
-    const down = parseMoney($('down').value);
+  const price = parseMoney($('price').value)
+  const down = parseMoney($('down').value)
 
-    const loan = Math.max(0, price - down);
+  const loan = Math.max(0, price - down)
 
-    $('loan').value = formatMoney(loan);
+  $('loan').value = formatMoney(loan)
 }
 
 // ==================================================
 // 05. GOOGLE SHEETS API
 // ==================================================
 
-function url(range) {
-    const sheetName = c.sheetName.replaceAll("'", "''");
+function url (range) {
+  const sheetName = c.sheetName.replaceAll("'", "''")
 
-    return (
-        'https://sheets.googleapis.com/v4/spreadsheets/' +
-        encodeURIComponent(c.spreadsheetId) +
-        '/values/' +
-        encodeURIComponent(`'${sheetName}'!${range}`)
-    );
+  return (
+    'https://sheets.googleapis.com/v4/spreadsheets/' +
+    encodeURIComponent(c.spreadsheetId) +
+    '/values/' +
+    encodeURIComponent(`'${sheetName}'!${range}`)
+  )
 }
 
-async function api(endpoint, method = 'GET', body) {
+async function api (endpoint, method = 'GET', body) {
+  if (!token) {
+    throw new Error('Cần đăng nhập Google.')
+  }
 
-    if (!token) {
-        throw new Error('Cần đăng nhập Google.');
-    }
+  const version = sessionVersion
 
-    const version = sessionVersion;
+  const headers = {
+    Authorization: 'Bearer ' + token
+  }
 
-    const headers = {
-        Authorization: 'Bearer ' + token
-    };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
 
-    if (body !== undefined) {
-        headers['Content-Type'] = 'application/json';
-    }
+  const response = await fetch(endpoint, {
+    method,
+    headers,
 
-    const response = await fetch(endpoint, {
-        method,
-        headers,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+  })
 
-        ...(body !== undefined
-            ? { body: JSON.stringify(body) }
-            : {})
-    });
+  assertSession(version)
 
-    assertSession(version);
+  if (response.status === 401) {
+    reset()
 
-    if (response.status === 401) {
+    throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.')
+  }
 
-        reset();
+  if (!response.ok) {
+    let detail = {}
 
+    try {
+      detail = await response.json()
+    } catch (_) {}
+
+    console.error('Google API Error:', detail)
+
+    switch (response.status) {
+      case 400:
         throw new Error(
-            'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
-        );
+          detail?.error?.message ||
+            'Yêu cầu không hợp lệ. Kiểm tra cấu hình sheet.'
+        )
+
+      case 403:
+        throw new Error('Tài khoản không có quyền truy cập hoặc ghi dữ liệu.')
+
+      case 404:
+        throw new Error(
+          'Không tìm thấy Google Sheets hoặc chưa được cấp quyền.'
+        )
+
+      case 429:
+        throw new Error('Quá nhiều yêu cầu. Vui lòng thử lại sau.')
+
+      default:
+        throw new Error(
+          detail?.error?.message || `Google API Error: ${response.status}`
+        )
     }
+  }
 
-    if (!response.ok) {
+  const result = await response.json()
 
-        let detail = {};
+  assertSession(version)
 
-        try {
-            detail = await response.json();
-        } catch (_) {}
-
-        console.error('Google API Error:', detail);
-
-        switch (response.status) {
-
-            case 400:
-                throw new Error(
-                    detail?.error?.message ||
-                    'Yêu cầu không hợp lệ. Kiểm tra cấu hình sheet.'
-                );
-
-            case 403:
-                throw new Error(
-                    'Tài khoản không có quyền truy cập hoặc ghi dữ liệu.'
-                );
-
-            case 404:
-                throw new Error(
-                    'Không tìm thấy Google Sheets hoặc chưa được cấp quyền.'
-                );
-
-            case 429:
-                throw new Error(
-                    'Quá nhiều yêu cầu. Vui lòng thử lại sau.'
-                );
-
-            default:
-                throw new Error(
-                    detail?.error?.message ||
-                    `Google API Error: ${response.status}`
-                );
-        }
-    }
-
-    const result = await response.json();
-
-    assertSession(version);
-
-    return result;
+  return result
 }
 
 // ==================================================
 // 06. RESET SESSION
 // ==================================================
 
-function reset() {
+function reset () {
+  sessionVersion++
 
-    sessionVersion++;
+  token = ''
+  data = []
+  editing = null
+  page = 0
+  busy = false
+  authenticated = false
 
-    token = '';
-    data = [];
-    editing = null;
-    page = 0;
-    busy = false;
-    authenticated = false;
+  setLoginPending(false)
 
-    setLoginPending(false);
+  $('work').hidden = true
+  $('login').hidden = false
+  $('logout').hidden = true
 
-    $('work').hidden = true;
-    $('login').hidden = false;
-    $('logout').hidden = true;
+  $('email').textContent = ''
 
-    $('email').textContent = '';
+  $('rows').replaceChildren()
+  $('stats').replaceChildren()
 
-    $('rows').replaceChildren();
-    $('stats').replaceChildren();
+  $('form').reset()
+  $('save').disabled = false
 
-    $('form').reset();
-    $('save').disabled = false;
+  $('search').value = ''
+  $('month').value = currentMonth()
 
-    $('search').value = '';
-    $('month').value = currentMonth();
+  if ($('targetMC')) {
+    $('targetMC').value = ''
+  }
 
-    if ($('targetMC')) {
-        $('targetMC').value = '';
-    }
+  if ($('targetDL')) {
+    $('targetDL').value = ''
+  }
 
-    if ($('targetDL')) {
-        $('targetDL').value = '';
-    }
+  if ($('targetProgress')) {
+    $('targetProgress').replaceChildren()
+  }
 
-    if ($('targetProgress')) {
-        $('targetProgress').replaceChildren();
-    }
+  if ($('targetMonth')) {
+    $('targetMonth').textContent = ''
+  }
 
-    if ($('targetMonth')) {
-        $('targetMonth').textContent = '';
-    }
+  if ($('dialog').open) {
+    $('dialog').close()
+  }
 
-    if ($('dialog').open) {
-        $('dialog').close();
-    }
-
-    msg('');
+  msg('')
 }
 
 // ==================================================
 // 07. LOAD CUSTOMER DATA
 // ==================================================
 
-async function load() {
+async function load () {
+  const version = sessionVersion
 
-    const version = sessionVersion;
+  const result = await api(url('A:X') + '?valueRenderOption=UNFORMATTED_VALUE')
 
-    const result = await api(
-        url('A:X') + '?valueRenderOption=UNFORMATTED_VALUE'
-    );
+  assertSession(version)
 
-    assertSession(version);
+  const values = result.values || []
+  const headers = values[0] || []
 
-    const values = result.values || [];
-    const headers = values[0] || [];
+  const oldKeys = keys.filter(key => key !== 'cccd')
 
-    const oldKeys = keys.filter(key => key !== 'cccd');
+  // Tự động bổ sung tiêu đề CCCD vào cột X.
+  // Chỉ thực hiện nếu bảng cũ đúng cấu trúc.
 
-    // Tự động bổ sung tiêu đề CCCD vào cột X.
-    // Chỉ thực hiện nếu bảng cũ đúng cấu trúc.
+  if (JSON.stringify(headers) === JSON.stringify(oldKeys)) {
+    const occupied = values
+      .slice(1)
+      .some(row => row[23] !== undefined && row[23] !== '')
 
-    if (
-        JSON.stringify(headers) ===
-        JSON.stringify(oldKeys)
-    ) {
-
-        const occupied = values
-            .slice(1)
-            .some(row =>
-                row[23] !== undefined &&
-                row[23] !== ''
-            );
-
-        if (occupied) {
-            throw new Error(
-                'Cột X đã có dữ liệu. Vui lòng kiểm tra trước khi thêm CCCD.'
-            );
-        }
-
-        await api(
-            url('X1') + '?valueInputOption=RAW',
-            'PUT',
-            {
-                values: [['cccd']]
-            }
-        );
-
-        assertSession(version);
-
-    } else if (
-        JSON.stringify(headers) !==
-        JSON.stringify(keys)
-    ) {
-
-        throw new Error(
-            `Sai tiêu đề sheet ${c.sheetName}. ` +
-            'Vui lòng kiểm tra dòng A1:X1.'
-        );
+    if (occupied) {
+      throw new Error(
+        'Cột X đã có dữ liệu. Vui lòng kiểm tra trước khi thêm CCCD.'
+      )
     }
 
-    data = values
-        .slice(1)
-        .map((row, index) => ({
-            row: index + 2,
+    await api(url('X1') + '?valueInputOption=RAW', 'PUT', {
+      values: [['cccd']]
+    })
 
-            ...Object.fromEntries(
-                keys.map((key, column) => [
-                    key,
-                    String(row[column] ?? '')
-                ])
-            )
-        }))
-        .filter(customer => customer.id);
+    assertSession(version)
+  } else if (JSON.stringify(headers) !== JSON.stringify(keys)) {
+    throw new Error(
+      `Sai tiêu đề sheet ${c.sheetName}. ` + 'Vui lòng kiểm tra dòng A1:X1.'
+    )
+  }
 
-    if (authenticated) {
-        render();
-    }
+  data = values
+    .slice(1)
+    .map((row, index) => ({
+      row: index + 2,
+
+      ...Object.fromEntries(
+        keys.map((key, column) => [key, String(row[column] ?? '')])
+      )
+    }))
+    .filter(customer => customer.id)
+
+  if (authenticated) {
+    render()
+  }
 }
 
 // ==================================================
 // 08. MONTHLY SALES DATA
 // ==================================================
 
-function getMonthlySales() {
+function getMonthlySales () {
+  const month = selectedMonth()
 
-    const month = selectedMonth();
+  const contracts = data.filter(
+    customer =>
+      customer.status === 'Giải ngân' &&
+      customer.disbursed &&
+      customer.disbursed.startsWith(month)
+  )
 
-    const contracts = data.filter(customer =>
-        customer.status === 'Giải ngân' &&
-        customer.disbursed &&
-        customer.disbursed.startsWith(month)
-    );
+  const sum = product =>
+    contracts
+      .filter(customer => !product || customer.product === product)
+      .reduce((total, customer) => total + parseMoney(customer.loan), 0)
 
-    const sum = product => contracts
-        .filter(customer =>
-            !product || customer.product === product
-        )
-        .reduce(
-            (total, customer) =>
-                total + parseMoney(customer.loan),
-            0
-        );
+  return {
+    month,
+    contracts,
+    total: sum(),
+    mc: sum('MC/2W'),
+    dl: sum('DL'),
+    other: sum('Khác'),
 
-    return {
-        month,
-        contracts,
-        total: sum(),
-        mc: sum('MC/2W'),
-        dl: sum('DL'),
-        other: sum('Khác'),
+    countMC: contracts.filter(customer => customer.product === 'MC/2W').length,
 
-        countMC: contracts.filter(
-            customer => customer.product === 'MC/2W'
-        ).length,
-
-        countDL: contracts.filter(
-            customer => customer.product === 'DL'
-        ).length
-    };
+    countDL: contracts.filter(customer => customer.product === 'DL').length
+  }
 }
 
 // ==================================================
 // 09. DASHBOARD STATISTICS
 // ==================================================
 
-function renderDashboard() {
+function renderDashboard () {
+  const sales = getMonthlySales()
 
-    const sales = getMonthlySales();
+  const newCustomers = data.filter(customer =>
+    customer.created.startsWith(sales.month)
+  )
 
-    const newCustomers = data.filter(customer =>
-        customer.created.startsWith(sales.month)
-    );
+  const followUp = data.filter(
+    customer =>
+      customer.follow &&
+      customer.follow <= today() &&
+      !['Đã hủy', 'Từ chối'].includes(customer.status)
+  )
 
-    const followUp = data.filter(customer =>
-        customer.follow &&
-        customer.follow <= today() &&
-        !['Đã hủy', 'Từ chối'].includes(customer.status)
-    );
+  const stats = [
+    ['Khách hàng mới', newCustomers.length],
+    ['Đã giải ngân', sales.contracts.length],
+    ['Tổng doanh số', money(sales.total)],
+    ['Doanh số MC/2W', money(sales.mc)],
+    ['Doanh số DL', money(sales.dl)],
+    ['Lịch đến hạn', followUp.length]
+  ]
 
-    const stats = [
-        ['Khách hàng mới', newCustomers.length],
-        ['Đã giải ngân', sales.contracts.length],
-        ['Tổng doanh số', money(sales.total)],
-        ['Doanh số MC/2W', money(sales.mc)],
-        ['Doanh số DL', money(sales.dl)],
-        ['Lịch đến hạn', followUp.length]
-    ];
+  $('stats').replaceChildren()
 
-    $('stats').replaceChildren();
+  for (const [label, value] of stats) {
+    const article = el('article', label)
 
-    for (const [label, value] of stats) {
+    article.append(el('strong', value))
 
-        const article = el('article', label);
-
-        article.append(el('strong', value));
-
-        $('stats').append(article);
-    }
+    $('stats').append(article)
+  }
 }
 
 // ==================================================
 // 10. MONTHLY TARGET STORAGE
 // ==================================================
 
-function targetStorageKey() {
+function targetStorageKey () {
+  const account = $('email').textContent.trim().toLowerCase()
 
-    const account = $('email').textContent
-        .trim()
-        .toLowerCase();
-
-    return [
-        'nesta_crm_target_v1',
-        c.spreadsheetId,
-        c.sheetName,
-        account,
-        selectedMonth()
-    ].join(':');
+  return [
+    'crm_target_v1',
+    c.spreadsheetId,
+    atbash(c.sheetName),
+    account,
+    selectedMonth()
+  ].join(':')
 }
 
-function getMonthlyTargets() {
+function getMonthlyTargets () {
+  try {
+    const raw = localStorage.getItem(targetStorageKey())
 
-    try {
+    const targets = raw ? JSON.parse(raw) : {}
 
-        const raw = localStorage.getItem(
-            targetStorageKey()
-        );
-
-        const targets = raw ? JSON.parse(raw) : {};
-
-        return {
-            mc: parseMoney(targets?.mc),
-            dl: parseMoney(targets?.dl)
-        };
-
-    } catch (_) {
-
-        return {
-            mc: 0,
-            dl: 0
-        };
+    return {
+      mc: parseMoney(targets?.mc),
+      dl: parseMoney(targets?.dl)
     }
+  } catch (_) {
+    return {
+      mc: 0,
+      dl: 0
+    }
+  }
 }
 
-function saveMonthlyTargets() {
+function saveMonthlyTargets () {
+  if (!authenticated) {
+    return
+  }
 
-    if (!authenticated) {
-        return;
-    }
+  const targets = {
+    mc: parseMoney($('targetMC').value),
+    dl: parseMoney($('targetDL').value)
+  }
 
-    const targets = {
-        mc: parseMoney($('targetMC').value),
-        dl: parseMoney($('targetDL').value)
-    };
+  try {
+    localStorage.setItem(targetStorageKey(), JSON.stringify(targets))
 
-    try {
+    $('targetSaveStatus').textContent = 'Đã tự động lưu chỉ tiêu'
+  } catch (_) {
+    $('targetSaveStatus').textContent =
+      'Không thể lưu chỉ tiêu trên trình duyệt'
+  }
 
-        localStorage.setItem(
-            targetStorageKey(),
-            JSON.stringify(targets)
-        );
-
-        $('targetSaveStatus').textContent =
-            'Đã tự động lưu chỉ tiêu';
-
-    } catch (_) {
-
-        $('targetSaveStatus').textContent =
-            'Không thể lưu chỉ tiêu trên trình duyệt';
-    }
-
-    renderTargetProgress();
+  renderTargetProgress()
 }
 
 // ==================================================
 // 11. BUILD TARGET DASHBOARD
 // ==================================================
 
-function buildTargetDashboard() {
+function buildTargetDashboard () {
+  if ($('targetDashboard')) {
+    return
+  }
 
-    if ($('targetDashboard')) {
-        return;
-    }
+  const section = el('section')
 
-    const section = el('section');
+  section.id = 'targetDashboard'
 
-    section.id = 'targetDashboard';
-
-    section.innerHTML = `
+  section.innerHTML = `
         <div class="target-heading">
 
             <div>
@@ -788,41 +717,33 @@ function buildTargetDashboard() {
             Doanh số được tính theo ngày giải ngân.
             Tổng chỉ tiêu gồm MC/2W và DL.
         </div>
-    `;
+    `
 
-    $('stats').insertAdjacentElement(
-        'afterend',
-        section
-    );
+  $('stats').insertAdjacentElement('afterend', section)
 
-    ['targetMC', 'targetDL'].forEach(id => {
+  ;['targetMC', 'targetDL'].forEach(id => {
+    bindMoneyInput($(id))
 
-        bindMoneyInput($(id));
+    $(id).addEventListener('input', saveMonthlyTargets)
+  })
 
-        $(id).addEventListener(
-            'input',
-            saveMonthlyTargets
-        );
-    });
-
-    injectTargetStyles();
+  injectTargetStyles()
 }
 
 // ==================================================
 // 12. TARGET DASHBOARD CSS
 // ==================================================
 
-function injectTargetStyles() {
+function injectTargetStyles () {
+  if ($('nestaTargetStyles')) {
+    return
+  }
 
-    if ($('nestaTargetStyles')) {
-        return;
-    }
+  const style = el('style')
 
-    const style = el('style');
+  style.id = 'nestaTargetStyles'
 
-    style.id = 'nestaTargetStyles';
-
-    style.textContent = `
+  style.textContent = `
         .money-input {
             font-variant-numeric: tabular-nums;
             letter-spacing: .2px;
@@ -1100,1243 +1021,963 @@ function injectTargetStyles() {
                 font-size: 16px;
             }
         }
-    `;
+    `
 
-    document.head.append(style);
+  document.head.append(style)
 }
 
 // ==================================================
 // 13. RENDER TARGET DASHBOARD
 // ==================================================
 
-function renderTargetDashboard() {
+function renderTargetDashboard () {
+  buildTargetDashboard()
 
-    buildTargetDashboard();
+  const targets = getMonthlyTargets()
 
-    const targets = getMonthlyTargets();
+  $('targetMC').value = targets.mc ? formatMoney(targets.mc) : ''
 
-    $('targetMC').value = targets.mc
-        ? formatMoney(targets.mc)
-        : '';
+  $('targetDL').value = targets.dl ? formatMoney(targets.dl) : ''
 
-    $('targetDL').value = targets.dl
-        ? formatMoney(targets.dl)
-        : '';
+  $('targetSaveStatus').textContent =
+    'Chỉ tiêu được lưu theo tháng trên trình duyệt'
 
-    $('targetSaveStatus').textContent =
-        'Chỉ tiêu được lưu theo tháng trên trình duyệt';
-
-    renderTargetProgress();
+  renderTargetProgress()
 }
 
 // ==================================================
 // 14. MONTH CALENDAR
 // ==================================================
 
-function getMonthCalendar() {
+function getMonthCalendar () {
+  const month = selectedMonth()
 
-    const month = selectedMonth();
+  const [year, monthNumber] = month.split('-').map(Number)
 
-    const [year, monthNumber] = month
-        .split('-')
-        .map(Number);
+  const totalDays = new Date(year, monthNumber, 0).getDate()
 
-    const totalDays = new Date(
-        year,
-        monthNumber,
-        0
-    ).getDate();
+  const now = today()
 
-    const now = today();
+  const isCurrentMonth = month === currentMonth()
 
-    const isCurrentMonth = month === currentMonth();
+  const isPastMonth = month < currentMonth()
 
-    const isPastMonth = month < currentMonth();
+  let elapsedDays = 0
+  let remainingDays = totalDays
 
-    let elapsedDays = 0;
-    let remainingDays = totalDays;
+  if (isCurrentMonth) {
+    elapsedDays = Number(now.slice(-2))
 
-    if (isCurrentMonth) {
+    // Bao gồm ngày hôm nay.
 
-        elapsedDays = Number(now.slice(-2));
+    remainingDays = totalDays - elapsedDays + 1
+  } else if (isPastMonth) {
+    elapsedDays = totalDays
+    remainingDays = 0
+  }
 
-        // Bao gồm ngày hôm nay.
-
-        remainingDays = totalDays - elapsedDays + 1;
-
-    } else if (isPastMonth) {
-
-        elapsedDays = totalDays;
-        remainingDays = 0;
-    }
-
-    return {
-        year,
-        monthNumber,
-        totalDays,
-        elapsedDays,
-        remainingDays,
-        isCurrentMonth,
-        isPastMonth
-    };
+  return {
+    year,
+    monthNumber,
+    totalDays,
+    elapsedDays,
+    remainingDays,
+    isCurrentMonth,
+    isPastMonth
+  }
 }
 
 // ==================================================
 // 15. RENDER TARGET PROGRESS
 // ==================================================
 
-function renderTargetProgress() {
+function renderTargetProgress () {
+  const sales = getMonthlySales()
+  const calendar = getMonthCalendar()
 
-    const sales = getMonthlySales();
-    const calendar = getMonthCalendar();
+  const targetMC = parseMoney($('targetMC').value)
+  const targetDL = parseMoney($('targetDL').value)
 
-    const targetMC = parseMoney($('targetMC').value);
-    const targetDL = parseMoney($('targetDL').value);
+  const totalTarget = targetMC + targetDL
+  const totalAchieved = sales.mc + sales.dl
 
-    const totalTarget = targetMC + targetDL;
-    const totalAchieved = sales.mc + sales.dl;
+  $(
+    'targetMonth'
+  ).textContent = `Tháng ${calendar.monthNumber}/${calendar.year}`
 
-    $('targetMonth').textContent =
-        `Tháng ${calendar.monthNumber}/${calendar.year}`;
+  if (calendar.isCurrentMonth) {
+    $('targetCalendar').textContent =
+      `Ngày ${calendar.elapsedDays}/${calendar.totalDays}` +
+      ` · Còn ${calendar.remainingDays} ngày, kể cả hôm nay`
+  } else if (calendar.isPastMonth) {
+    $('targetCalendar').textContent = 'Tháng đã kết thúc'
+  } else {
+    $(
+      'targetCalendar'
+    ).textContent = `Tháng sắp tới · ${calendar.totalDays} ngày`
+  }
 
-    if (calendar.isCurrentMonth) {
+  $('targetTotal').textContent = money(totalTarget)
 
-        $('targetCalendar').textContent =
-            `Ngày ${calendar.elapsedDays}/${calendar.totalDays}` +
-            ` · Còn ${calendar.remainingDays} ngày, kể cả hôm nay`;
+  const items = [
+    {
+      title: 'MC / 2W',
+      target: targetMC,
+      achieved: sales.mc,
+      count: sales.countMC,
+      color: '#2563eb'
+    },
+    {
+      title: 'Tiền mặt / DL',
+      target: targetDL,
+      achieved: sales.dl,
+      count: sales.countDL,
+      color: '#7c3aed'
+    },
+    {
+      title: 'Tổng chỉ tiêu',
+      target: totalTarget,
+      achieved: totalAchieved,
+      count: sales.countMC + sales.countDL,
+      color: '#0891b2'
+    }
+  ]
 
-    } else if (calendar.isPastMonth) {
+  $('targetProgress').replaceChildren()
 
-        $('targetCalendar').textContent =
-            'Tháng đã kết thúc';
+  for (const item of items) {
+    const hasTarget = item.target > 0
 
-    } else {
+    const percent = hasTarget ? (item.achieved / item.target) * 100 : 0
 
-        $('targetCalendar').textContent =
-            `Tháng sắp tới · ${calendar.totalDays} ngày`;
+    const remaining = Math.max(0, item.target - item.achieved)
+
+    const exceeded = Math.max(0, item.achieved - item.target)
+
+    const completed = hasTarget && percent >= 100
+
+    const dailyRequired =
+      calendar.remainingDays > 0
+        ? Math.ceil(remaining / calendar.remainingDays)
+        : 0
+
+    const color = completed ? '#15803d' : item.color
+
+    const article = el('article')
+
+    article.className = 'target-card'
+
+    if (completed) {
+      article.classList.add('is-completed')
     }
 
-    $('targetTotal').textContent = money(totalTarget);
+    const heading = el('div')
+    heading.className = 'target-card-title'
 
-    const items = [
-        {
-            title: 'MC / 2W',
-            target: targetMC,
-            achieved: sales.mc,
-            count: sales.countMC,
-            color: '#2563eb'
-        },
-        {
-            title: 'Tiền mặt / DL',
-            target: targetDL,
-            achieved: sales.dl,
-            count: sales.countDL,
-            color: '#7c3aed'
-        },
-        {
-            title: 'Tổng chỉ tiêu',
-            target: totalTarget,
-            achieved: totalAchieved,
-            count: sales.countMC + sales.countDL,
-            color: '#0891b2'
-        }
-    ];
+    const title = el('h3', item.title)
 
-    $('targetProgress').replaceChildren();
+    const count = el('span', `${item.count} hợp đồng`)
 
-    for (const item of items) {
+    count.className = 'target-contract-count'
 
-        const hasTarget = item.target > 0;
+    heading.append(title, count)
 
-        const percent = hasTarget
-            ? item.achieved / item.target * 100
-            : 0;
+    const percentage = el(
+      'div',
+      hasTarget
+        ? percent.toLocaleString('vi-VN', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1
+          }) + '%'
+        : 'Chưa đặt chỉ tiêu'
+    )
 
-        const remaining = Math.max(
-            0,
-            item.target - item.achieved
-        );
+    percentage.className = 'target-percent'
+    percentage.style.color = color
 
-        const exceeded = Math.max(
-            0,
-            item.achieved - item.target
-        );
-
-        const completed = hasTarget && percent >= 100;
-
-        const dailyRequired =
-            calendar.remainingDays > 0
-                ? Math.ceil(
-                    remaining / calendar.remainingDays
-                )
-                : 0;
-
-        const color = completed
-            ? '#15803d'
-            : item.color;
-
-        const article = el('article');
-
-        article.className = 'target-card';
-
-        if (completed) {
-            article.classList.add('is-completed');
-        }
-
-        const heading = el('div');
-        heading.className = 'target-card-title';
-
-        const title = el('h3', item.title);
-
-        const count = el(
-            'span',
-            `${item.count} hợp đồng`
-        );
-
-        count.className = 'target-contract-count';
-
-        heading.append(title, count);
-
-        const percentage = el(
-            'div',
-            hasTarget
-                ? percent.toLocaleString('vi-VN', {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1
-                }) + '%'
-                : 'Chưa đặt chỉ tiêu'
-        );
-
-        percentage.className = 'target-percent';
-        percentage.style.color = color;
-
-        if (!hasTarget) {
-            percentage.classList.add('no-target');
-        }
-
-        const percentLabel = el(
-            'div',
-            'Tỷ lệ hoàn thành chỉ tiêu'
-        );
-
-        percentLabel.className = 'target-percent-label';
-
-        const bar = el('div');
-        bar.className = 'target-bar';
-
-        bar.setAttribute('role', 'progressbar');
-        bar.setAttribute('aria-label', item.title);
-        bar.setAttribute('aria-valuemin', '0');
-        bar.setAttribute('aria-valuemax', '100');
-
-        bar.setAttribute(
-            'aria-valuenow',
-            String(Math.min(100, percent))
-        );
-
-        const fill = el('div');
-
-        fill.className = 'target-bar-fill';
-        fill.style.width = Math.min(100, percent) + '%';
-        fill.style.background = color;
-
-        bar.append(fill);
-
-        article.append(
-            heading,
-            percentage,
-            percentLabel,
-            bar
-        );
-
-        article.append(
-            createTargetDetail(
-                'Chỉ tiêu',
-                money(item.target)
-            ),
-
-            createTargetDetail(
-                'Đã đạt',
-                money(item.achieved),
-                '#15803d'
-            ),
-
-            createTargetDetail(
-                'Còn thiếu',
-                hasTarget ? money(remaining) : '—',
-                remaining > 0 ? '#dc2626' : '#15803d'
-            )
-        );
-
-        if (hasTarget && calendar.remainingDays > 0) {
-
-            article.append(
-                createTargetDetail(
-                    'Cần đạt mỗi ngày',
-                    money(dailyRequired),
-                    '#d97706'
-                )
-            );
-        }
-
-        if (completed) {
-
-            article.append(
-                createTargetDetail(
-                    'Vượt chỉ tiêu',
-                    money(exceeded),
-                    '#15803d'
-                )
-            );
-
-            const completedLabel = el(
-                'div',
-                '✓ Đã hoàn thành chỉ tiêu'
-            );
-
-            completedLabel.className =
-                'target-completed-label';
-
-            article.append(completedLabel);
-        }
-
-        $('targetProgress').append(article);
+    if (!hasTarget) {
+      percentage.classList.add('no-target')
     }
+
+    const percentLabel = el('div', 'Tỷ lệ hoàn thành chỉ tiêu')
+
+    percentLabel.className = 'target-percent-label'
+
+    const bar = el('div')
+    bar.className = 'target-bar'
+
+    bar.setAttribute('role', 'progressbar')
+    bar.setAttribute('aria-label', item.title)
+    bar.setAttribute('aria-valuemin', '0')
+    bar.setAttribute('aria-valuemax', '100')
+
+    bar.setAttribute('aria-valuenow', String(Math.min(100, percent)))
+
+    const fill = el('div')
+
+    fill.className = 'target-bar-fill'
+    fill.style.width = Math.min(100, percent) + '%'
+    fill.style.background = color
+
+    bar.append(fill)
+
+    article.append(heading, percentage, percentLabel, bar)
+
+    article.append(
+      createTargetDetail('Chỉ tiêu', money(item.target)),
+
+      createTargetDetail('Đã đạt', money(item.achieved), '#15803d'),
+
+      createTargetDetail(
+        'Còn thiếu',
+        hasTarget ? money(remaining) : '—',
+        remaining > 0 ? '#dc2626' : '#15803d'
+      )
+    )
+
+    if (hasTarget && calendar.remainingDays > 0) {
+      article.append(
+        createTargetDetail('Cần đạt mỗi ngày', money(dailyRequired), '#d97706')
+      )
+    }
+
+    if (completed) {
+      article.append(
+        createTargetDetail('Vượt chỉ tiêu', money(exceeded), '#15803d')
+      )
+
+      const completedLabel = el('div', '✓ Đã hoàn thành chỉ tiêu')
+
+      completedLabel.className = 'target-completed-label'
+
+      article.append(completedLabel)
+    }
+
+    $('targetProgress').append(article)
+  }
 }
 
-function createTargetDetail(label, value, color) {
+function createTargetDetail (label, value, color) {
+  const row = el('div')
 
-    const row = el('div');
+  row.className = 'target-detail'
 
-    row.className = 'target-detail';
+  const name = el('span', label)
+  const amount = el('strong', value)
 
-    const name = el('span', label);
-    const amount = el('strong', value);
+  if (color) {
+    amount.style.color = color
+  }
 
-    if (color) {
-        amount.style.color = color;
-    }
+  row.append(name, amount)
 
-    row.append(name, amount);
-
-    return row;
+  return row
 }
 
 // ==================================================
 // 16. CUSTOMER TABLE
 // ==================================================
 
-function renderTable() {
+function renderTable () {
+  const query = normalize($('search').value)
 
-    const query = normalize($('search').value);
+  const list = data.filter(customer =>
+    [
+      customer.id,
+      customer.name,
+      customer.phone,
+      customer.cccd,
+      customer.contract,
+      customer.pos,
+      customer.vehicle,
+      customer.product,
+      customer.status
+    ].some(value => normalize(value).includes(query))
+  )
 
-    const list = data.filter(customer =>
-        [
-            customer.id,
-            customer.name,
-            customer.phone,
-            customer.cccd,
-            customer.contract,
-            customer.pos,
-            customer.vehicle,
-            customer.product,
-            customer.status
-        ].some(value =>
-            normalize(value).includes(query)
-        )
-    );
+  // Khách hàng mới nhất lên đầu.
 
-    // Khách hàng mới nhất lên đầu.
+  list.sort((a, b) => b.created.localeCompare(a.created) || b.row - a.row)
 
-    list.sort((a, b) =>
-        b.created.localeCompare(a.created) ||
-        b.row - a.row
-    );
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE))
 
-    const totalPages = Math.max(
-        1,
-        Math.ceil(list.length / PAGE_SIZE)
-    );
+  page = Math.max(0, Math.min(page, totalPages - 1))
 
-    page = Math.max(
-        0,
-        Math.min(page, totalPages - 1)
-    );
+  $('rows').replaceChildren()
 
-    $('rows').replaceChildren();
+  const currentList = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
-    const currentList = list.slice(
-        page * PAGE_SIZE,
-        (page + 1) * PAGE_SIZE
-    );
+  if (!currentList.length) {
+    const tr = el('tr')
 
-    if (!currentList.length) {
+    const td = el('td', 'Không tìm thấy khách hàng.')
 
-        const tr = el('tr');
+    td.colSpan = 6
+    td.style.textAlign = 'center'
+    td.style.padding = '30px'
 
-        const td = el(
-            'td',
-            'Không tìm thấy khách hàng.'
-        );
+    tr.append(td)
 
-        td.colSpan = 6;
-        td.style.textAlign = 'center';
-        td.style.padding = '30px';
+    $('rows').append(tr)
+  }
 
-        tr.append(td);
+  for (const customer of currentList) {
+    const tr = el('tr')
 
-        $('rows').append(tr);
+    // Thông tin khách hàng.
+
+    const customerCell = el('td')
+
+    const name = el('strong', customer.name)
+
+    const phone = el('small', customer.phone)
+
+    phone.style.display = 'block'
+    phone.style.marginTop = '5px'
+
+    customerCell.append(name, phone)
+
+    if (customer.cccd) {
+      const cccd = el('small', 'CCCD: ' + maskCCCD(customer.cccd))
+
+      cccd.className = 'customer-cccd'
+
+      customerCell.append(cccd)
     }
 
-    for (const customer of currentList) {
+    tr.append(customerCell)
 
-        const tr = el('tr');
+    // Sản phẩm.
 
-        // Thông tin khách hàng.
+    tr.append(el('td', customer.product))
 
-        const customerCell = el('td');
+    // Khoản vay.
 
-        const name = el('strong', customer.name);
+    const loanCell = el('td', money(customer.loan))
 
-        const phone = el('small', customer.phone);
+    loanCell.style.fontWeight = '650'
 
-        phone.style.display = 'block';
-        phone.style.marginTop = '5px';
+    tr.append(loanCell)
 
-        customerCell.append(name, phone);
+    // Trạng thái.
 
-        if (customer.cccd) {
+    const statusCell = el('td')
 
-            const cccd = el(
-                'small',
-                'CCCD: ' + maskCCCD(customer.cccd)
-            );
+    const status = el('span', customer.status)
 
-            cccd.className = 'customer-cccd';
+    status.className = 'status-badge'
 
-            customerCell.append(cccd);
-        }
-
-        tr.append(customerCell);
-
-        // Sản phẩm.
-
-        tr.append(
-            el('td', customer.product)
-        );
-
-        // Khoản vay.
-
-        const loanCell = el(
-            'td',
-            money(customer.loan)
-        );
-
-        loanCell.style.fontWeight = '650';
-
-        tr.append(loanCell);
-
-        // Trạng thái.
-
-        const statusCell = el('td');
-
-        const status = el(
-            'span',
-            customer.status
-        );
-
-        status.className = 'status-badge';
-
-        if (customer.status === 'Giải ngân') {
-
-            status.classList.add('status-success');
-
-        } else if (
-            ['Từ chối', 'Đã hủy']
-                .includes(customer.status)
-        ) {
-
-            status.classList.add('status-danger');
-
-        } else if (
-            [
-                'Chờ thẩm định',
-                'Bổ sung hồ sơ',
-                'Chờ hồ sơ'
-            ].includes(customer.status)
-        ) {
-
-            status.classList.add('status-warning');
-
-        } else {
-
-            status.classList.add('status-default');
-        }
-
-        statusCell.append(status);
-
-        tr.append(statusCell);
-
-        // Lịch chăm sóc.
-
-        const followCell = el(
-            'td',
-            customer.follow || '—'
-        );
-
-        if (
-            customer.follow &&
-            customer.follow < today() &&
-            !['Đã hủy', 'Từ chối']
-                .includes(customer.status)
-        ) {
-
-            followCell.style.color = '#dc2626';
-            followCell.style.fontWeight = '600';
-        }
-
-        tr.append(followCell);
-
-        // Nút xem chi tiết.
-
-        const actionCell = el('td');
-
-        const button = el('button', 'Chi tiết');
-
-        button.type = 'button';
-
-        button.onclick = () => openCustomer(customer);
-
-        actionCell.append(button);
-
-        tr.append(actionCell);
-
-        $('rows').append(tr);
+    if (customer.status === 'Giải ngân') {
+      status.classList.add('status-success')
+    } else if (['Từ chối', 'Đã hủy'].includes(customer.status)) {
+      status.classList.add('status-danger')
+    } else if (
+      ['Chờ thẩm định', 'Bổ sung hồ sơ', 'Chờ hồ sơ'].includes(customer.status)
+    ) {
+      status.classList.add('status-warning')
+    } else {
+      status.classList.add('status-default')
     }
 
-    $('page').textContent =
-        `${page + 1}/${totalPages} · ${list.length} khách`;
+    statusCell.append(status)
 
-    $('prev').disabled = page === 0;
+    tr.append(statusCell)
 
-    $('next').disabled = page >= totalPages - 1;
+    // Lịch chăm sóc.
+
+    const followCell = el('td', customer.follow || '—')
+
+    if (
+      customer.follow &&
+      customer.follow < today() &&
+      !['Đã hủy', 'Từ chối'].includes(customer.status)
+    ) {
+      followCell.style.color = '#dc2626'
+      followCell.style.fontWeight = '600'
+    }
+
+    tr.append(followCell)
+
+    // Nút xem chi tiết.
+
+    const actionCell = el('td')
+
+    const button = el('button', 'Chi tiết')
+
+    button.type = 'button'
+
+    button.onclick = () => openCustomer(customer)
+
+    actionCell.append(button)
+
+    tr.append(actionCell)
+
+    $('rows').append(tr)
+  }
+
+  $('page').textContent = `${page + 1}/${totalPages} · ${list.length} khách`
+
+  $('prev').disabled = page === 0
+
+  $('next').disabled = page >= totalPages - 1
 }
 
 // ==================================================
 // 17. RENDER APPLICATION
 // ==================================================
 
-function render() {
+function render () {
+  if (!authenticated) {
+    return
+  }
 
-    if (!authenticated) {
-        return;
-    }
+  if (!$('month').value) {
+    $('month').value = currentMonth()
+  }
 
-    if (!$('month').value) {
-        $('month').value = currentMonth();
-    }
-
-    renderDashboard();
-    renderTargetDashboard();
-    renderTable();
+  renderDashboard()
+  renderTargetDashboard()
+  renderTable()
 }
 
 // ==================================================
 // 18. OPEN CUSTOMER FORM
 // ==================================================
 
-function openCustomer(customer = null) {
+function openCustomer (customer = null) {
+  if (!authenticated || !token) {
+    msg('Vui lòng đăng nhập Google trước.')
 
-    if (!authenticated || !token) {
+    return
+  }
 
-        msg('Vui lòng đăng nhập Google trước.');
+  if (busy) {
+    return
+  }
 
-        return;
-    }
+  editing = customer ? { ...customer } : null
 
-    if (busy) {
-        return;
-    }
+  $('form').reset()
 
-    editing = customer
-        ? { ...customer }
-        : null;
+  const defaults = {
+    created: today(),
+    product: 'MC/2W',
+    status: 'Tiềm năng'
+  }
 
-    $('form').reset();
+  for (const [key] of fields) {
+    const value = customer?.[key] ?? defaults[key] ?? ''
 
-    const defaults = {
-        created: today(),
-        product: 'MC/2W',
-        status: 'Tiềm năng'
-    };
+    $(key).value = MONEY_FIELDS.includes(key)
+      ? value === ''
+        ? ''
+        : formatMoney(parseMoney(value))
+      : value
+  }
 
-    for (const [key] of fields) {
+  if ($('dialog-title')) {
+    $('dialog-title').textContent = editing
+      ? 'Chi tiết khách hàng'
+      : 'Thêm khách hàng mới'
+  }
 
-        const value =
-            customer?.[key] ??
-            defaults[key] ??
-            '';
+  $('save').textContent = editing ? 'Cập nhật khách hàng' : 'Lưu khách hàng'
 
-        $(key).value = MONEY_FIELDS.includes(key)
-            ? (
-                value === ''
-                    ? ''
-                    : formatMoney(parseMoney(value))
-            )
-            : value;
-    }
-
-    if ($('dialog-title')) {
-
-        $('dialog-title').textContent = editing
-            ? 'Chi tiết khách hàng'
-            : 'Thêm khách hàng mới';
-    }
-
-    $('save').textContent = editing
-        ? 'Cập nhật khách hàng'
-        : 'Lưu khách hàng';
-
-    if (!$('dialog').open) {
-        $('dialog').showModal();
-    }
+  if (!$('dialog').open) {
+    $('dialog').showModal()
+  }
 }
 
 // ==================================================
 // 19. GOOGLE LOGIN
 // ==================================================
 
-function initGoogleLogin() {
+function initGoogleLogin () {
+  if (!window.google?.accounts?.oauth2) {
+    return false
+  }
 
-    if (!window.google?.accounts?.oauth2) {
-        return false;
+  if (!c.clientId || c.clientId.startsWith('YOUR_') || !c.clientId.endsWith('.apps.googleusercontent.com')) {
+    msg('Chưa cấu hình Google Client ID.')
+
+    return false
+  }
+
+  if (googleTokenClient) {
+    return true
+  }
+
+  googleTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: c.clientId,
+
+    scope: [
+      'https://www.googleapis.com/auth/spreadsheets',
+      'https://www.googleapis.com/auth/userinfo.email'
+    ].join(' '),
+
+    callback: handleGoogleResponse,
+
+    error_callback: error => {
+      setLoginPending(false)
+
+      console.error('Google OAuth Popup Error:', error)
+
+      switch (error.type) {
+        case 'popup_failed_to_open':
+          msg(
+            'Không mở được cửa sổ Google. ' +
+              'Kiểm tra quyền popup của trình duyệt.'
+          )
+
+          break
+
+        case 'popup_closed':
+          msg('Bạn đã đóng cửa sổ đăng nhập.')
+
+          break
+
+        default:
+          msg('Không thể đăng nhập Google: ' + (error.type || 'Unknown error'))
+      }
     }
+  })
 
-    if (
-        !c?.clientId ||
-        c.clientId.startsWith('YOUR_')
-    ) {
-
-        msg('Chưa cấu hình Google Client ID.');
-
-        return false;
-    }
-
-    if (googleTokenClient) {
-        return true;
-    }
-
-    googleTokenClient =
-        google.accounts.oauth2.initTokenClient({
-
-            client_id: c.clientId,
-
-            scope: [
-                'https://www.googleapis.com/auth/spreadsheets',
-                'https://www.googleapis.com/auth/userinfo.email'
-            ].join(' '),
-
-            callback: handleGoogleResponse,
-
-            error_callback: error => {
-
-                setLoginPending(false);
-
-                console.error(
-                    'Google OAuth Popup Error:',
-                    error
-                );
-
-                switch (error.type) {
-
-                    case 'popup_failed_to_open':
-
-                        msg(
-                            'Không mở được cửa sổ Google. ' +
-                            'Kiểm tra quyền popup của trình duyệt.'
-                        );
-
-                        break;
-
-                    case 'popup_closed':
-
-                        msg(
-                            'Bạn đã đóng cửa sổ đăng nhập.'
-                        );
-
-                        break;
-
-                    default:
-
-                        msg(
-                            'Không thể đăng nhập Google: ' +
-                            (error.type || 'Unknown error')
-                        );
-                }
-            }
-        });
-
-    return true;
+  return true
 }
 
 // ==================================================
 // 20. HANDLE GOOGLE RESPONSE
 // ==================================================
 
-async function handleGoogleResponse(response) {
+async function handleGoogleResponse (response) {
+  if (response.error || !response.access_token) {
+    reset()
 
-    if (response.error || !response.access_token) {
+    msg(
+      response.error_description ||
+        response.error ||
+        'Đăng nhập Google thất bại.'
+    )
 
-        reset();
+    return
+  }
 
-        msg(
-            response.error_description ||
-            response.error ||
-            'Đăng nhập Google thất bại.'
-        );
+  token = response.access_token
 
-        return;
+  const version = ++sessionVersion
+
+  try {
+    msg('Đang xác thực tài khoản Google...')
+
+    const user = await api('https://www.googleapis.com/oauth2/v3/userinfo')
+
+    assertSession(version)
+
+    if (!user.email) {
+      throw new Error('Không xác định được email tài khoản Google.')
     }
 
-    token = response.access_token;
+    msg('Đang kiểm tra quyền truy cập Google Sheets...')
 
-    const version = ++sessionVersion;
+    await load()
 
-    try {
+    assertSession(version)
 
-        msg('Đang xác thực tài khoản Google...');
+    authenticated = true
 
-        const user = await api(
-            'https://www.googleapis.com/oauth2/v3/userinfo'
-        );
+    $('email').textContent = user.email
 
-        assertSession(version);
+    $('work').hidden = false
+    $('login').hidden = true
+    $('logout').hidden = false
 
-        if (!user.email) {
-            throw new Error(
-                'Không xác định được email tài khoản Google.'
-            );
-        }
+    $('month').value = currentMonth()
 
-        msg('Đang kiểm tra quyền truy cập Google Sheets...');
+    page = 0
 
-        await load();
+    render()
 
-        assertSession(version);
+    msg('Đăng nhập thành công.')
+  } catch (error) {
+    console.error(error)
 
-        authenticated = true;
+    if (version === sessionVersion) {
+      reset()
 
-        $('email').textContent = user.email;
-
-        $('work').hidden = false;
-        $('login').hidden = true;
-        $('logout').hidden = false;
-
-        $('month').value = currentMonth();
-
-        page = 0;
-
-        render();
-
-        msg('Đăng nhập thành công.');
-
-    } catch (error) {
-
-        console.error(error);
-
-        if (version === sessionVersion) {
-
-            reset();
-
-            msg(error.message);
-        }
-
-    } finally {
-
-        if (version === sessionVersion) {
-            setLoginPending(false);
-        }
+      msg(error.message)
     }
+  } finally {
+    if (version === sessionVersion) {
+      setLoginPending(false)
+    }
+  }
 }
 
 // ==================================================
 // 21. LOGIN BUTTON
 // ==================================================
 
-function login() {
+function login () {
+  if (loginPending) {
+    return
+  }
 
-    if (loginPending) {
-        return;
-    }
+  if (!initGoogleLogin()) {
+    msg('Google SDK chưa sẵn sàng hoặc cấu hình chưa đúng.')
 
-    if (!initGoogleLogin()) {
+    return
+  }
 
-        msg(
-            'Google SDK chưa sẵn sàng hoặc cấu hình chưa đúng.'
-        );
+  try {
+    msg('')
 
-        return;
-    }
+    setLoginPending(true)
 
-    try {
+    // Phải gọi trực tiếp từ sự kiện click.
 
-        msg('');
+    googleTokenClient.requestAccessToken({
+      prompt: 'select_account'
+    })
+  } catch (error) {
+    setLoginPending(false)
 
-        setLoginPending(true);
+    console.error(error)
 
-        // Phải gọi trực tiếp từ sự kiện click.
-
-        googleTokenClient.requestAccessToken({
-            prompt: 'select_account'
-        });
-
-    } catch (error) {
-
-        setLoginPending(false);
-
-        console.error(error);
-
-        msg(
-            'Không thể mở đăng nhập: ' +
-            error.message
-        );
-    }
+    msg('Không thể mở đăng nhập: ' + error.message)
+  }
 }
 
 // ==================================================
 // 22. LOGOUT
 // ==================================================
 
-function logout() {
+function logout () {
+  const oldToken = token
 
-    const oldToken = token;
+  reset()
 
-    reset();
+  if (oldToken && window.google?.accounts?.oauth2) {
+    google.accounts.oauth2.revoke(oldToken, () => {
+      console.log('Google token revoked.')
+    })
+  }
 
-    if (
-        oldToken &&
-        window.google?.accounts?.oauth2
-    ) {
-
-        google.accounts.oauth2.revoke(
-            oldToken,
-            () => {
-                console.log('Google token revoked.');
-            }
-        );
-    }
-
-    msg('Đã đăng xuất.');
+  msg('Đã đăng xuất.')
 }
 
 // ==================================================
 // 23. VALIDATE CUSTOMER
 // ==================================================
 
-function validateCustomer() {
+function validateCustomer () {
+  if (!$('name').value.trim()) {
+    throw new Error('Vui lòng nhập họ tên khách hàng.')
+  }
 
-    if (!$('name').value.trim()) {
+  if (!$('phone').value.trim()) {
+    throw new Error('Vui lòng nhập số điện thoại.')
+  }
 
-        throw new Error(
-            'Vui lòng nhập họ tên khách hàng.'
-        );
+  const cccd = $('cccd').value.trim()
+
+  if (cccd && !/^\d{12}$/.test(cccd)) {
+    throw new Error('CCCD phải đủ 12 chữ số.')
+  }
+
+  if (!$('created').value) {
+    throw new Error('Vui lòng nhập ngày tiếp cận.')
+  }
+
+  for (const key of MONEY_FIELDS) {
+    const value = parseMoney($(key).value)
+
+    if (!Number.isSafeInteger(value)) {
+      throw new Error('Số tiền không hợp lệ hoặc quá lớn.')
+    }
+  }
+
+  const price = parseMoney($('price').value)
+  const down = parseMoney($('down').value)
+  const loan = parseMoney($('loan').value)
+
+  if ($('product').value === 'MC/2W' && down > price) {
+    throw new Error('Tiền trả trước không được lớn hơn giá xe.')
+  }
+
+  if ($('status').value === 'Giải ngân') {
+    if (!$('disbursed').value) {
+      throw new Error('Vui lòng nhập ngày giải ngân.')
     }
 
-    if (!$('phone').value.trim()) {
-
-        throw new Error(
-            'Vui lòng nhập số điện thoại.'
-        );
+    if (loan <= 0) {
+      throw new Error('Khoản vay giải ngân phải lớn hơn 0.')
     }
-
-    const cccd = $('cccd').value.trim();
-
-    if (cccd && !/^\d{12}$/.test(cccd)) {
-
-        throw new Error(
-            'CCCD phải đủ 12 chữ số.'
-        );
-    }
-
-    if (!$('created').value) {
-
-        throw new Error(
-            'Vui lòng nhập ngày tiếp cận.'
-        );
-    }
-
-    for (const key of MONEY_FIELDS) {
-
-        const value = parseMoney($(key).value);
-
-        if (!Number.isSafeInteger(value)) {
-
-            throw new Error(
-                'Số tiền không hợp lệ hoặc quá lớn.'
-            );
-        }
-    }
-
-    const price = parseMoney($('price').value);
-    const down = parseMoney($('down').value);
-    const loan = parseMoney($('loan').value);
-
-    if (
-        $('product').value === 'MC/2W' &&
-        down > price
-    ) {
-
-        throw new Error(
-            'Tiền trả trước không được lớn hơn giá xe.'
-        );
-    }
-
-    if ($('status').value === 'Giải ngân') {
-
-        if (!$('disbursed').value) {
-
-            throw new Error(
-                'Vui lòng nhập ngày giải ngân.'
-            );
-        }
-
-        if (loan <= 0) {
-
-            throw new Error(
-                'Khoản vay giải ngân phải lớn hơn 0.'
-            );
-        }
-    }
+  }
 }
 
 // ==================================================
 // 24. SAVE CUSTOMER
 // ==================================================
 
-async function saveCustomer(event) {
+async function saveCustomer (event) {
+  event.preventDefault()
 
-    event.preventDefault();
+  if (busy) {
+    return
+  }
 
-    if (busy) {
-        return;
+  try {
+    requireLogin()
+
+    validateCustomer()
+  } catch (error) {
+    alert(error.message)
+
+    return
+  }
+
+  const version = sessionVersion
+
+  busy = true
+
+  $('save').disabled = true
+  $('cancel').disabled = true
+
+  $('save').textContent = 'Đang lưu...'
+
+  let writeCompleted = false
+
+  try {
+    const id = editing?.id || crypto.randomUUID()
+
+    // Lưu đúng thứ tự cột Google Sheets.
+    // Tiền lưu dạng số.
+    // CCCD và SĐT lưu dạng chuỗi.
+
+    const values = keys.map(key => {
+      if (key === 'id') {
+        return id
+      }
+
+      const value = $(key).value.trim()
+
+      if (MONEY_FIELDS.includes(key)) {
+        return value === '' ? '' : parseMoney(value)
+      }
+
+      return value
+    })
+
+    if (editing) {
+      // Đọc lại dữ liệu để hạn chế ghi đè.
+
+      await load()
+
+      assertSession(version)
+
+      const matches = data.filter(customer => customer.id === id)
+
+      if (
+        matches.length !== 1 ||
+        keys.some(key => matches[0][key] !== editing[key])
+      ) {
+        throw new Error(
+          'Dữ liệu đã thay đổi. ' + 'Vui lòng đóng và mở lại hồ sơ.'
+        )
+      }
+
+      const row = matches[0].row
+
+      await api(
+        url(`A${row}:X${row}`) + '?valueInputOption=RAW',
+
+        'PUT',
+
+        {
+          values: [values]
+        }
+      )
+    } else {
+      await api(
+        url('A:X') +
+          ':append?valueInputOption=RAW' +
+          '&insertDataOption=INSERT_ROWS',
+
+        'POST',
+
+        {
+          values: [values]
+        }
+      )
     }
 
-    try {
+    writeCompleted = true
 
-        requireLogin();
+    assertSession(version)
 
-        validateCustomer();
+    $('dialog').close()
 
-    } catch (error) {
+    editing = null
 
-        alert(error.message);
+    await load()
 
-        return;
+    page = 0
+
+    render()
+
+    msg('Đã lưu thông tin khách hàng thành công.')
+  } catch (error) {
+    console.error(error)
+
+    if (writeCompleted) {
+      alert(
+        'Dữ liệu đã được lưu nhưng chưa tải lại ' +
+          'được danh sách. Vui lòng làm mới trang, ' +
+          'không nhập lại hồ sơ.'
+      )
+    } else {
+      alert(error.message)
     }
+  } finally {
+    if (version === sessionVersion) {
+      busy = false
 
-    const version = sessionVersion;
+      $('save').disabled = false
+      $('cancel').disabled = false
 
-    busy = true;
-
-    $('save').disabled = true;
-    $('cancel').disabled = true;
-
-    $('save').textContent = 'Đang lưu...';
-
-    let writeCompleted = false;
-
-    try {
-
-        const id = editing?.id || crypto.randomUUID();
-
-        // Lưu đúng thứ tự cột Google Sheets.
-        // Tiền lưu dạng số.
-        // CCCD và SĐT lưu dạng chuỗi.
-
-        const values = keys.map(key => {
-
-            if (key === 'id') {
-                return id;
-            }
-
-            const value = $(key).value.trim();
-
-            if (MONEY_FIELDS.includes(key)) {
-
-                return value === ''
-                    ? ''
-                    : parseMoney(value);
-            }
-
-            return value;
-        });
-
-        if (editing) {
-
-            // Đọc lại dữ liệu để hạn chế ghi đè.
-
-            await load();
-
-            assertSession(version);
-
-            const matches = data.filter(
-                customer => customer.id === id
-            );
-
-            if (
-                matches.length !== 1 ||
-                keys.some(key =>
-                    matches[0][key] !== editing[key]
-                )
-            ) {
-
-                throw new Error(
-                    'Dữ liệu đã thay đổi. ' +
-                    'Vui lòng đóng và mở lại hồ sơ.'
-                );
-            }
-
-            const row = matches[0].row;
-
-            await api(
-                url(`A${row}:X${row}`) +
-                '?valueInputOption=RAW',
-
-                'PUT',
-
-                {
-                    values: [values]
-                }
-            );
-
-        } else {
-
-            await api(
-                url('A:X') +
-                ':append?valueInputOption=RAW' +
-                '&insertDataOption=INSERT_ROWS',
-
-                'POST',
-
-                {
-                    values: [values]
-                }
-            );
-        }
-
-        writeCompleted = true;
-
-        assertSession(version);
-
-        $('dialog').close();
-
-        editing = null;
-
-        await load();
-
-        page = 0;
-
-        render();
-
-        msg(
-            'Đã lưu thông tin khách hàng thành công.'
-        );
-
-    } catch (error) {
-
-        console.error(error);
-
-        if (writeCompleted) {
-
-            alert(
-                'Dữ liệu đã được lưu nhưng chưa tải lại ' +
-                'được danh sách. Vui lòng làm mới trang, ' +
-                'không nhập lại hồ sơ.'
-            );
-
-        } else {
-
-            alert(error.message);
-        }
-
-    } finally {
-
-        if (version === sessionVersion) {
-
-            busy = false;
-
-            $('save').disabled = false;
-            $('cancel').disabled = false;
-
-            $('save').textContent = editing
-                ? 'Cập nhật khách hàng'
-                : 'Lưu khách hàng';
-        }
+      $('save').textContent = editing ? 'Cập nhật khách hàng' : 'Lưu khách hàng'
     }
+  }
 }
 
 // ==================================================
 // 25. REFRESH DATA
 // ==================================================
 
-async function refreshData() {
+async function refreshData () {
+  if (busy) {
+    return
+  }
 
-    if (busy) {
-        return;
-    }
+  try {
+    requireLogin()
 
-    try {
+    msg('Đang đồng bộ Google Sheets...')
 
-        requireLogin();
+    $('refresh').disabled = true
 
-        msg('Đang đồng bộ Google Sheets...');
+    await load()
 
-        $('refresh').disabled = true;
-
-        await load();
-
-        msg('Đã đồng bộ dữ liệu.');
-
-    } catch (error) {
-
-        msg(error.message);
-
-    } finally {
-
-        $('refresh').disabled = false;
-    }
+    msg('Đã đồng bộ dữ liệu.')
+  } catch (error) {
+    msg(error.message)
+  } finally {
+    $('refresh').disabled = false
+  }
 }
 
 // ==================================================
 // 26. BIND EVENTS
 // ==================================================
 
-function bindEvents() {
+function bindEvents () {
+  $('login').type = 'button'
+  $('logout').type = 'button'
 
-    $('login').type = 'button';
-    $('logout').type = 'button';
+  $('login').onclick = login
+  $('logout').onclick = logout
 
-    $('login').onclick = login;
-    $('logout').onclick = logout;
+  $('month').onchange = () => {
+    if (!$('month').value) {
+      $('month').value = currentMonth()
+    }
 
-    $('month').onchange = () => {
+    render()
+  }
 
-        if (!$('month').value) {
-            $('month').value = currentMonth();
-        }
+  $('search').oninput = () => {
+    page = 0
 
-        render();
-    };
+    renderTable()
+  }
 
-    $('search').oninput = () => {
+  $('prev').onclick = () => {
+    page--
 
-        page = 0;
+    renderTable()
+  }
 
-        renderTable();
-    };
+  $('next').onclick = () => {
+    page++
 
-    $('prev').onclick = () => {
+    renderTable()
+  }
 
-        page--;
+  $('add').onclick = () => openCustomer()
 
-        renderTable();
-    };
+  $('cancel').onclick = event => {
+    event.preventDefault()
 
-    $('next').onclick = () => {
+    if (!busy) {
+      $('dialog').close()
 
-        page++;
+      editing = null
+    }
+  }
 
-        renderTable();
-    };
+  $('dialog').addEventListener('cancel', event => {
+    if (busy) {
+      event.preventDefault()
+    }
+  })
 
-    $('add').onclick = () => openCustomer();
+  $('refresh').onclick = refreshData
 
-    $('cancel').onclick = event => {
+  $('form').onsubmit = saveCustomer
 
-        event.preventDefault();
+  // Đồng bộ chỉ tiêu khi thay đổi ở tab khác.
 
-        if (!busy) {
-
-            $('dialog').close();
-
-            editing = null;
-        }
-    };
-
-    $('dialog').addEventListener('cancel', event => {
-
-        if (busy) {
-            event.preventDefault();
-        }
-    });
-
-    $('refresh').onclick = refreshData;
-
-    $('form').onsubmit = saveCustomer;
-
-    // Đồng bộ chỉ tiêu khi thay đổi ở tab khác.
-
-    window.addEventListener('storage', event => {
-
-        if (
-            authenticated &&
-            event.key === targetStorageKey()
-        ) {
-
-            renderTargetDashboard();
-        }
-    });
+  window.addEventListener('storage', event => {
+    if (authenticated && event.key === targetStorageKey()) {
+      renderTargetDashboard()
+    }
+  })
 }
 
 // ==================================================
 // 27. INITIALIZE APPLICATION
 // ==================================================
 
-function init() {
+function init () {
+  if (!c?.spreadsheetId || !c?.sheetName) {
+    msg('Vui lòng kiểm tra cấu hình trong config.js.')
 
-    if (!c?.spreadsheetId || !c?.sheetName) {
+    $('login').disabled = true
 
-        msg(
-            'Vui lòng kiểm tra cấu hình trong config.js.'
-        );
+    return
+  }
 
-        $('login').disabled = true;
+  buildForm()
 
-        return;
-    }
+  buildTargetDashboard()
 
-    buildForm();
+  bindEvents()
 
-    buildTargetDashboard();
+  reset()
 
-    bindEvents();
+  $('month').value = currentMonth()
 
-    reset();
+  $('search').placeholder = 'Tìm tên, CCCD, SĐT, mã hợp đồng...'
 
-    $('month').value = currentMonth();
+  if (window.google?.accounts?.oauth2) {
+    initGoogleLogin()
+  }
 
-    $('search').placeholder =
-        'Tìm tên, CCCD, SĐT, mã hợp đồng...';
-
-    if (window.google?.accounts?.oauth2) {
-
-        initGoogleLogin();
-    }
-
-    console.log(
-        'NESTA Finance CRM v2.1 initialized.'
-    );
+  console.log('NESTA Finance CRM v2.1 initialized.')
 }
 
 if (document.readyState === 'loading') {
-
-    document.addEventListener(
-        'DOMContentLoaded',
-        init,
-        { once: true }
-    );
-
+  document.addEventListener('DOMContentLoaded', init, { once: true })
 } else {
-
-    init();
+  init()
 }
